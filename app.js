@@ -1,0 +1,462 @@
+// Logique de l'interface : saisie, GPS, liste, exports.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const form = $('entry-form');
+  const statusEl = $('status');
+  const listEl = $('entries');
+  const countEl = $('count');
+
+  const TYPE_LABELS = {
+    position: 'Position',
+    evenement: 'Événement',
+    meteo: 'Météo',
+    moteur: 'Moteur / énergie'
+  };
+
+  const MS_TO_KNOTS = 1.94384;
+
+  function setStatus(msg, isError = false) {
+    statusEl.textContent = msg;
+    statusEl.style.color = isError ? 'var(--danger)' : 'var(--accent)';
+    if (msg) setTimeout(() => { if (statusEl.textContent === msg) statusEl.textContent = ''; }, 4000);
+  }
+
+  function numOrNull(value) {
+    if (value === '' || value === null || value === undefined) return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  // Convertit une date/heure locale (datetime-local) en chaîne UTC ISO 8601
+  function localToUtc(value) {
+    if (!value) return null;
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  }
+
+  // Échelle de Beaufort : seuil inférieur de chaque force 1 à 12, en nœuds
+  const BEAUFORT_LIMITS = [1, 4, 7, 11, 17, 22, 28, 34, 41, 48, 56, 64];
+  function beaufortFromKnots(kn) {
+    if (kn === null || kn === undefined || Number.isNaN(kn)) return null;
+    let bf = 0;
+    for (const limit of BEAUFORT_LIMITS) {
+      if (kn >= limit) bf++;
+    }
+    return bf;
+  }
+
+  function strOrNull(value) {
+    const s = (value || '').trim();
+    return s === '' ? null : s;
+  }
+
+  // Aperçu en direct de la conversion heure locale -> UTC
+  function bindUtcPreview(inputId, outId) {
+    const input = $(inputId);
+    const out = $(outId);
+    const update = () => {
+      const utc = localToUtc(input.value);
+      out.textContent = utc ? `→ ${utc.replace('T', ' ').slice(0, 16)} UTC` : '';
+    };
+    input.addEventListener('input', update);
+    input.addEventListener('change', update);
+  }
+  bindUtcPreview('dep-heure', 'dep-utc');
+  bindUtcPreview('arr-heure', 'arr-utc');
+
+  // Aperçu en direct de la force Beaufort calculée à partir des nœuds
+  $('vent-kn').addEventListener('input', () => {
+    const bf = beaufortFromKnots(numOrNull($('vent-kn').value));
+    $('vent-bf').textContent = bf === null ? '' : `→ Beaufort ${bf}`;
+  });
+
+  // ----- GPS -----
+  $('btn-gps').addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      setStatus('GPS non disponible sur cet appareil.', true);
+      return;
+    }
+    setStatus('Recherche de la position…');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const c = pos.coords;
+        $('lat').value = c.latitude.toFixed(5);
+        $('lon').value = c.longitude.toFixed(5);
+        if (c.heading !== null && !Number.isNaN(c.heading)) $('cap').value = Math.round(c.heading);
+        if (c.speed !== null && !Number.isNaN(c.speed)) {
+          $('vitesse').value = (c.speed * MS_TO_KNOTS).toFixed(1);
+        }
+        setStatus(`Position obtenue (précision ${Math.round(c.accuracy)} m).`);
+      },
+      (err) => setStatus(`Erreur GPS : ${err.message}`, true),
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+    );
+  });
+
+  // ----- Photos (paysage ou incident) -----
+  const PHOTO_LABELS = { paysage: 'Paysage', incident: 'Incident' };
+  let pendingPhotos = [];
+
+  // Réduit l'image (côté max 1280 px, JPEG) pour limiter le stockage
+  function resizeImage(file, maxSide = 1280, quality = 0.8) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+      img.onload = () => {
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('image illisible'));
+      };
+      img.src = url;
+    });
+  }
+
+  function renderPendingPhotos() {
+    const box = $('photo-preview');
+    box.innerHTML = '';
+    pendingPhotos.forEach((p, i) => {
+      const fig = document.createElement('figure');
+      fig.className = 'thumb';
+      const img = document.createElement('img');
+      img.src = p.image;
+      img.alt = `Photo ${PHOTO_LABELS[p.categorie] || ''}`;
+      const cap = document.createElement('figcaption');
+      cap.textContent = PHOTO_LABELS[p.categorie] || p.categorie;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger small';
+      del.textContent = '×';
+      del.setAttribute('aria-label', 'Retirer la photo');
+      del.addEventListener('click', () => {
+        pendingPhotos.splice(i, 1);
+        renderPendingPhotos();
+      });
+      fig.append(img, cap, del);
+      box.appendChild(fig);
+    });
+  }
+
+  $('photo-input').addEventListener('change', async (ev) => {
+    const files = Array.from(ev.target.files || []);
+    const categorie = $('photo-cat').value;
+    for (const file of files) {
+      try {
+        pendingPhotos.push({ categorie, image: await resizeImage(file) });
+      } catch (err) {
+        setStatus(`Photo ignorée : ${err.message}`, true);
+      }
+    }
+    ev.target.value = '';
+    renderPendingPhotos();
+  });
+
+  // Vider le formulaire retire aussi les photos en attente
+  form.addEventListener('reset', () => {
+    pendingPhotos = [];
+    renderPendingPhotos();
+  });
+
+  // ----- Enregistrement -----
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const equipage = ($('equipage').value || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+
+    const depUtc = localToUtc($('dep-heure').value);
+    const arrUtc = localToUtc($('arr-heure').value);
+    if (depUtc && arrUtc && new Date(arrUtc) < new Date(depUtc)) {
+      setStatus('L\'heure d\'arrivée est antérieure au départ.', true);
+      return;
+    }
+
+    const entry = {
+      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+      // Horodatage UTC ISO 8601 : évite les erreurs de fuseau pendant une traversée
+      timestamp: new Date().toISOString(),
+      type: $('type').value,
+      lat: numOrNull($('lat').value),
+      lon: numOrNull($('lon').value),
+      cap: numOrNull($('cap').value),
+      vitesse_kn: numOrNull($('vitesse').value),
+      vent: {
+        vitesse_kn: numOrNull($('vent-kn').value),
+        force_bf: beaufortFromKnots(numOrNull($('vent-kn').value)),
+        direction: strOrNull($('vent-dir').value)
+      },
+      mer: strOrNull($('mer').value),
+      pression_hpa: numOrNull($('pression').value),
+      moteurs: {
+        babord_h: numOrNull($('moteur-bab').value),
+        tribord_h: numOrNull($('moteur-tri').value)
+      },
+      carburant_l: numOrNull($('carburant').value),
+      traversee: {
+        depart: {
+          lieu: strOrNull($('dep-lieu').value),
+          heure_locale: strOrNull($('dep-heure').value),
+          heure_utc: depUtc
+        },
+        arrivee: {
+          lieu: strOrNull($('arr-lieu').value),
+          heure_locale: strOrNull($('arr-heure').value),
+          heure_utc: arrUtc
+        }
+      },
+      equipage,
+      photos: pendingPhotos.map((p) => ({ categorie: p.categorie, image: p.image })),
+      note: strOrNull($('note').value)
+    };
+
+    try {
+      await JournalDB.add(entry);
+      form.reset();
+      $('dep-utc').textContent = '';
+      $('arr-utc').textContent = '';
+      $('vent-bf').textContent = '';
+      setStatus('Entrée enregistrée.');
+      await refresh();
+    } catch (err) {
+      console.error(err);
+      setStatus('Échec de l\'enregistrement.', true);
+    }
+  });
+
+  // ----- Affichage -----
+  function formatDate(iso) {
+    const d = new Date(iso);
+    return d.toLocaleString('fr-FR', { timeZone: 'UTC', dateStyle: 'short', timeStyle: 'short' }) + ' UTC';
+  }
+
+  function summarize(e) {
+    const parts = [];
+    const tr = e.traversee || {};
+    if (tr.depart && (tr.depart.lieu || tr.depart.heure_utc)) {
+      const when = tr.depart.heure_utc ? ` ${formatDate(tr.depart.heure_utc)}` : '';
+      parts.push(`départ ${tr.depart.lieu || ''}${when}`.trim());
+    }
+    if (tr.arrivee && (tr.arrivee.lieu || tr.arrivee.heure_utc)) {
+      const when = tr.arrivee.heure_utc ? ` ${formatDate(tr.arrivee.heure_utc)}` : '';
+      parts.push(`arrivée ${tr.arrivee.lieu || ''}${when}`.trim());
+    }
+    if (e.lat !== null && e.lon !== null) parts.push(`${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}`);
+    if (e.cap !== null) parts.push(`cap ${e.cap}°`);
+    if (e.vitesse_kn !== null) parts.push(`${e.vitesse_kn} nds`);
+    if (e.vent && (e.vent.vitesse_kn !== null || e.vent.force_bf !== null)) {
+      const kn = e.vent.vitesse_kn !== null && e.vent.vitesse_kn !== undefined ? `${e.vent.vitesse_kn} nds` : '';
+      const bf = e.vent.force_bf !== null && e.vent.force_bf !== undefined ? `BF${e.vent.force_bf}` : '';
+      const dir = e.vent.direction ? e.vent.direction : '';
+      parts.push(`vent ${[kn, bf, dir].filter(Boolean).join(' ')}`);
+    }
+    if (e.mer) parts.push(`mer ${e.mer}`);
+    if (e.pression_hpa !== null) parts.push(`${e.pression_hpa} hPa`);
+    if (e.moteurs) {
+      if (e.moteurs.babord_h !== null) parts.push(`moteur bâbord ${e.moteurs.babord_h} h`);
+      if (e.moteurs.tribord_h !== null) parts.push(`moteur tribord ${e.moteurs.tribord_h} h`);
+    }
+    if (e.carburant_l !== null) parts.push(`carburant ${e.carburant_l} L`);
+    if (e.equipage && e.equipage.length) parts.push(`équipage : ${e.equipage.join(', ')}`);
+    return parts.join(' · ');
+  }
+
+  function render(entries) {
+    listEl.innerHTML = '';
+    countEl.textContent = `${entries.length} entrée(s)`;
+
+    entries.forEach((e) => {
+      const li = document.createElement('li');
+
+      const badge = document.createElement('span');
+      badge.className = 'entry-type';
+      badge.textContent = TYPE_LABELS[e.type] || e.type;
+
+      const meta = document.createElement('div');
+      meta.className = 'entry-meta';
+      meta.textContent = formatDate(e.timestamp);
+
+      const summary = document.createElement('div');
+      summary.textContent = summarize(e);
+
+      li.append(badge, meta, summary);
+
+      if (e.photos && e.photos.length) {
+        const strip = document.createElement('div');
+        strip.className = 'thumbs';
+        e.photos.forEach((p) => {
+          const fig = document.createElement('figure');
+          fig.className = 'thumb';
+          const img = document.createElement('img');
+          img.src = p.image;
+          img.alt = `Photo ${PHOTO_LABELS[p.categorie] || ''}`;
+          img.loading = 'lazy';
+          const cap = document.createElement('figcaption');
+          cap.textContent = PHOTO_LABELS[p.categorie] || p.categorie;
+          fig.append(img, cap);
+          strip.appendChild(fig);
+        });
+        li.appendChild(strip);
+      }
+
+      if (e.note) {
+        const note = document.createElement('div');
+        note.className = 'entry-note';
+        note.textContent = e.note;
+        li.appendChild(note);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'entry-actions';
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'danger';
+      del.textContent = 'Supprimer';
+      del.addEventListener('click', async () => {
+        if (!confirm('Supprimer cette entrée ?')) return;
+        await JournalDB.delete(e.id);
+        await refresh();
+      });
+      actions.appendChild(del);
+      li.appendChild(actions);
+
+      listEl.appendChild(li);
+    });
+  }
+
+  async function refresh() {
+    render(await JournalDB.getAll());
+    updateBackupBanner();
+  }
+
+  // ----- Effacer tout -----
+  $('btn-clear').addEventListener('click', async () => {
+    if (!confirm('Effacer TOUT le journal ? Action irréversible sans sauvegarde.')) return;
+    await JournalDB.clear();
+    await refresh();
+  });
+
+  // ----- Export CSV (séparateur ; et BOM pour Excel français) -----
+  const CSV_COLUMNS = [
+    'timestamp_utc', 'type',
+    'depart_lieu', 'depart_heure_utc', 'arrivee_lieu', 'arrivee_heure_utc',
+    'lat', 'lon', 'cap', 'vitesse_kn',
+    'vent_kn', 'vent_bf', 'vent_direction', 'mer', 'pression_hpa',
+    'moteur_babord_h', 'moteur_tribord_h', 'carburant_l', 'equipage', 'note', 'photos_nb'
+  ];
+
+  function csvCell(value) {
+    if (value === null || value === undefined) return '';
+    const s = String(value).replace(/"/g, '""');
+    return /[";\n\r]/.test(s) ? `"${s}"` : s;
+  }
+
+  function toCSV(entries) {
+    const rows = [CSV_COLUMNS.join(';')];
+    // Export chronologique (le plus ancien d'abord)
+    [...entries].reverse().forEach((e) => {
+      const tr = e.traversee || {};
+      const dep = tr.depart || {};
+      const arr = tr.arrivee || {};
+      const m = e.moteurs || {};
+      rows.push([
+        e.timestamp, e.type,
+        dep.lieu, dep.heure_utc, arr.lieu, arr.heure_utc,
+        e.lat, e.lon, e.cap, e.vitesse_kn,
+        e.vent ? e.vent.vitesse_kn : '', e.vent ? e.vent.force_bf : '', e.vent ? e.vent.direction : '',
+        e.mer, e.pression_hpa, m.babord_h, m.tribord_h, e.carburant_l,
+        (e.equipage || []).join(', '), e.note, (e.photos || []).length
+      ].map(csvCell).join(';'));
+    });
+    return '\uFEFF' + rows.join('\r\n');
+  }
+
+  function download(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  const stamp = () => new Date().toISOString().slice(0, 10);
+
+  $('btn-export-csv').addEventListener('click', async () => {
+    const entries = await JournalDB.getAll();
+    if (!entries.length) return setStatus('Journal vide.', true);
+    download(`journal-${stamp()}.csv`, toCSV(entries), 'text/csv;charset=utf-8');
+  });
+
+  // ----- Sauvegarde / restauration JSON -----
+  const LAST_BACKUP_KEY = 'yacht-log:last-backup';
+  const BACKUP_WARN_DAYS = 5; // iOS peut purger les données après 7 jours sans ouverture
+
+  function getLastBackup() {
+    try { return localStorage.getItem(LAST_BACKUP_KEY); } catch (e) { return null; }
+  }
+
+  function setLastBackup() {
+    try { localStorage.setItem(LAST_BACKUP_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
+  }
+
+  async function updateBackupBanner() {
+    const banner = $('backup-banner');
+    const entries = await JournalDB.getAll();
+    const last = getLastBackup();
+    if (!entries.length) { banner.hidden = true; return; }
+
+    const days = last ? (Date.now() - new Date(last).getTime()) / 86400000 : Infinity;
+    if (days >= BACKUP_WARN_DAYS) {
+      banner.textContent = last
+        ? `Dernière sauvegarde il y a ${Math.floor(days)} jour(s). Pensez à exporter une sauvegarde (bouton « Sauvegarde »).`
+        : 'Aucune sauvegarde effectuée. Exportez une sauvegarde (bouton « Sauvegarde ») pour protéger vos données.';
+      banner.hidden = false;
+    } else {
+      banner.hidden = true;
+    }
+  }
+
+  $('btn-export-json').addEventListener('click', async () => {
+    const entries = await JournalDB.getAll();
+    const payload = { app: 'yacht-log', version: 1, exported: new Date().toISOString(), entries };
+    download(`journal-sauvegarde-${stamp()}.json`, JSON.stringify(payload, null, 2), 'application/json');
+    setLastBackup();
+    updateBackupBanner();
+  });
+
+  $('input-import').addEventListener('change', async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!data || data.app !== 'yacht-log' || !Array.isArray(data.entries)) {
+        throw new Error('Format de sauvegarde invalide');
+      }
+      const n = await JournalDB.importMany(data.entries);
+      setStatus(`${n} entrée(s) restaurée(s).`);
+      await refresh();
+    } catch (err) {
+      setStatus(`Restauration impossible : ${err.message}`, true);
+    } finally {
+      ev.target.value = '';
+    }
+  });
+
+  // Démarrage
+  refresh().catch((err) => {
+    console.error(err);
+    setStatus('Impossible d\'ouvrir la base locale.', true);
+  });
+})();

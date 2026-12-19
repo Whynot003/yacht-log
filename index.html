@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0b3d5c">
+  <title>Journal de bord</title>
+  <meta name="claude:search" content="Journal de bord de yacht : saisie de positions, traversées, vent, mer, moteurs et événements, avec bouton GPS, photos de paysage ou d'incident, export CSV et sauvegarde JSON. Fonctionne hors ligne. Aussi appelé carnet de navigation ou logbook de bateau.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Journal">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Journal de bord</h1>
+    <div class="header-actions">
+      <button id="btn-export-csv" type="button">CSV</button>
+      <button id="btn-export-json" type="button">Sauvegarde</button>
+      <label class="btn-like" for="input-import">Restaurer</label>
+      <input id="input-import" type="file" accept="application/json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <div id="backup-banner" class="banner" hidden></div>
+
+    <form id="entry-form" class="card">
+      <h2>Nouvelle entrée</h2>
+
+      <fieldset class="traversee">
+        <legend>Traversée</legend>
+        <div class="row">
+          <label>Point de départ <input id="dep-lieu" type="text" placeholder="Port de Marseille"></label>
+          <label>Heure de départ (locale) <input id="dep-heure" type="datetime-local"></label>
+        </div>
+        <p id="dep-utc" class="utc"></p>
+        <div class="row">
+          <label>Point d'arrivée <input id="arr-lieu" type="text" placeholder="Porquerolles"></label>
+          <label>Heure d'arrivée (locale) <input id="arr-heure" type="datetime-local"></label>
+        </div>
+        <p id="arr-utc" class="utc"></p>
+      </fieldset>
+
+      <div class="row">
+        <label>Type
+          <select id="type">
+            <option value="position">Position</option>
+            <option value="depart">Départ</option>
+            <option value="arrivee">Arrivée</option>
+            <option value="evenement">Événement</option>
+            <option value="meteo">Météo</option>
+            <option value="moteur">Moteur / énergie</option>
+          </select>
+        </label>
+        <button id="btn-gps" type="button" class="secondary">📍 GPS</button>
+      </div>
+
+      <div class="row">
+        <label>Latitude <input id="lat" type="number" step="any" placeholder="43.2965"></label>
+        <label>Longitude <input id="lon" type="number" step="any" placeholder="5.3698"></label>
+      </div>
+
+      <div class="row">
+        <label>Cap (°) <input id="cap" type="number" min="0" max="360"></label>
+        <label>Vitesse (nds) <input id="vitesse" type="number" step="0.1" min="0"></label>
+      </div>
+
+      <div class="row">
+        <label>Vent (nœuds) <input id="vent-kn" type="number" min="0" step="0.5"><small id="vent-bf" class="utc"></small></label>
+        <label>Direction vent
+          <select id="vent-dir">
+            <option value="">--</option>
+            <option>N</option><option>NE</option><option>E</option><option>SE</option>
+            <option>S</option><option>SO</option><option>O</option><option>NO</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="row">
+        <label>État de la mer
+          <select id="mer">
+            <option value="">--</option>
+            <option>calme</option><option>peu agitée</option><option>agitée</option>
+            <option>forte</option><option>très forte</option>
+          </select>
+        </label>
+        <label>Pression (hPa) <input id="pression" type="number" step="0.1"></label>
+      </div>
+
+      <div class="row">
+        <label>Heures moteur bâbord <input id="moteur-bab" type="number" step="0.1" min="0"></label>
+        <label>Heures moteur tribord <input id="moteur-tri" type="number" step="0.1" min="0"></label>
+        <label>Carburant (L) <input id="carburant" type="number" step="0.1" min="0"></label>
+      </div>
+
+      <label>Équipage (séparé par des virgules)
+        <input id="equipage" type="text" placeholder="Marie, Paul">
+      </label>
+
+      <fieldset class="photos">
+        <legend>Photos</legend>
+        <div class="row">
+          <label>Catégorie
+            <select id="photo-cat">
+              <option value="paysage">Paysage</option>
+              <option value="incident">Incident</option>
+            </select>
+          </label>
+          <label>Ajouter des photos
+            <input id="photo-input" type="file" accept="image/*" multiple>
+          </label>
+        </div>
+        <div id="photo-preview" class="thumbs"></div>
+      </fieldset>
+
+      <label>Note / événement
+        <textarea id="note" rows="3" placeholder="Ris dans la grand-voile, mouillage à 14h…"></textarea>
+      </label>
+
+      <div class="row actions">
+        <button type="submit">Enregistrer</button>
+        <button type="reset" class="secondary">Vider</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+
+    <section class="card">
+      <div class="list-header">
+        <h2>Historique</h2>
+        <button id="btn-clear" type="button" class="danger">Tout effacer</button>
+      </div>
+      <p id="count" class="muted"></p>
+      <ul id="entries"></ul>
+    </section>
+  </main>
+
+  <script src="db.js"></script>
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(console.error);
+    }
+  </script>
+  <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
