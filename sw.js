@@ -1,5 +1,5 @@
 // Service worker : met l'application en cache pour un usage hors ligne en mer.
-const CACHE = 'yacht-log-v2';
+const CACHE = 'yacht-log-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -27,19 +27,19 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Cache d'abord, réseau ensuite : l'appli fonctionne sans connexion.
+// Réseau d'abord, cache en secours : chaque ouverture récupère la dernière version
+// publiée, et l'appli reste utilisable hors ligne avec la copie mise en cache.
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(event.request, copy));
-        }
-        return response;
-      }).catch(() => caches.match('./index.html'));
-    })
+    fetch(event.request).then((response) => {
+      if (response && response.status === 200 && response.type === 'basic') {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(event.request, copy));
+      }
+      return response;
+    }).catch(() =>
+      caches.match(event.request).then((cached) => cached || caches.match('./index.html'))
+    )
   );
 });
