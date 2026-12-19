@@ -295,10 +295,8 @@
       $('dep-utc').textContent = '';
       $('arr-utc').textContent = '';
       $('vent-bf').textContent = '';
-      setNowTime();
-      updateTypeFields();
       const wasEditing = editingId !== null;
-      exitEdit();
+      clearForm();
       if (wasEditing) {
         showView('history');
         return;
@@ -605,16 +603,25 @@
     $('cancel-edit').hidden = true;
   }
 
-  $('cancel-edit').addEventListener('click', () => {
+  // Vide tous les champs du formulaire, y compris les aperçus et les photos en attente
+  function clearForm() {
     form.reset();
+    ['dep-utc', 'arr-utc', 'vent-bf', 'entry-utc'].forEach((id) => {
+      $(id).textContent = '';
+    });
+    pendingPhotos = [];
+    renderPendingPhotos();
+    updateTypeFields();
     exitEdit();
+  }
+
+  $('cancel-edit').addEventListener('click', () => {
+    clearForm();
     showView('history');
   });
 
   $('go-new').addEventListener('click', () => {
-    form.reset();
-    exitEdit();
-    setNowTime();
+    clearForm();
   });
 
   // ----- Effacer tout -----
