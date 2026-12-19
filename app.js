@@ -86,6 +86,25 @@
   bindPointGps('dep');
   bindPointGps('arr');
 
+  // Heure de l'entrée : locale saisie, convertie en UTC pour l'enregistrement
+  function setNowTime() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    $('entry-time').value =
+      `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    $('entry-time').dispatchEvent(new Event('input'));
+  }
+  bindUtcPreview('entry-time', 'entry-utc');
+  $('btn-now').addEventListener('click', setNowTime);
+  setNowTime();
+
+  // Horloge UTC en direct, utile en mer
+  function tickUtcClock() {
+    $('utc-clock').textContent = `UTC ${new Date().toISOString().slice(11, 19)}`;
+  }
+  tickUtcClock();
+  setInterval(tickUtcClock, 1000);
+
   // Aperçu en direct de la force Beaufort calculée à partir des nœuds
   $('vent-kn').addEventListener('input', () => {
     const bf = beaufortFromKnots(numOrNull($('vent-kn').value));
@@ -102,8 +121,6 @@
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         const c = pos.coords;
-        $('lat').value = c.latitude.toFixed(5);
-        $('lon').value = c.longitude.toFixed(5);
         if (c.heading !== null && !Number.isNaN(c.heading)) $('cap').value = Math.round(c.heading);
         if (c.speed !== null && !Number.isNaN(c.speed)) {
           $('vitesse').value = (c.speed * MS_TO_KNOTS).toFixed(1);
@@ -218,10 +235,8 @@
     const entry = {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
       // Horodatage UTC ISO 8601 : évite les erreurs de fuseau pendant une traversée
-      timestamp: new Date().toISOString(),
+      timestamp: localToUtc($('entry-time').value) || new Date().toISOString(),
       type: $('type').value,
-      lat: numOrNull($('lat').value),
-      lon: numOrNull($('lon').value),
       cap: numOrNull($('cap').value),
       vitesse_kn: numOrNull($('vitesse').value),
       vent: {
@@ -263,6 +278,7 @@
       $('dep-utc').textContent = '';
       $('arr-utc').textContent = '';
       $('vent-bf').textContent = '';
+      setNowTime();
       setStatus('Entrée enregistrée.');
       await refresh();
     } catch (err) {
@@ -295,7 +311,7 @@
     if (tr.arrivee && (tr.arrivee.lieu || tr.arrivee.lat != null || tr.arrivee.heure_utc)) {
       parts.push(`arrivée ${pointText(tr.arrivee)}`.trim());
     }
-    if (e.lat !== null && e.lon !== null) parts.push(`${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}`);
+    if (e.lat != null && e.lon != null) parts.push(`${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}`);
     if (e.cap !== null) parts.push(`cap ${e.cap}°`);
     if (e.vitesse_kn !== null) parts.push(`${e.vitesse_kn} nds`);
     if (e.vent && (e.vent.vitesse_kn !== null || e.vent.force_bf !== null)) {
@@ -318,6 +334,7 @@
   function render(entries) {
     listEl.innerHTML = '';
     countEl.textContent = `${entries.length} entrée(s)`;
+    $('home-count').textContent = `${entries.length} entrée(s) enregistrée(s)`;
 
     entries.forEach((e) => {
       const li = document.createElement('li');
@@ -395,7 +412,7 @@
     'timestamp_utc', 'type',
     'depart_lieu', 'depart_lat', 'depart_lon', 'depart_heure_utc',
     'arrivee_lieu', 'arrivee_lat', 'arrivee_lon', 'arrivee_heure_utc',
-    'lat', 'lon', 'cap', 'vitesse_kn',
+    'cap', 'vitesse_kn',
     'vent_kn', 'vent_bf', 'vent_direction', 'mer', 'pression_hpa',
     'moteur_babord_h', 'moteur_tribord_h', 'carburant_l', 'equipage', 'note', 'photos_nb'
   ];
@@ -418,7 +435,7 @@
         e.timestamp, e.type,
         dep.lieu, dep.lat, dep.lon, dep.heure_utc,
         arr.lieu, arr.lat, arr.lon, arr.heure_utc,
-        e.lat, e.lon, e.cap, e.vitesse_kn,
+        e.cap, e.vitesse_kn,
         e.vent ? e.vent.vitesse_kn : '', e.vent ? e.vent.force_bf : '', e.vent ? e.vent.direction : '',
         e.mer, e.pression_hpa, m.babord_h, m.tribord_h, e.carburant_l,
         (e.equipage || []).join(', '), e.note, (e.photos || []).length
@@ -500,6 +517,21 @@
     } finally {
       ev.target.value = '';
     }
+  });
+
+  // ----- Navigation : accueil, nouvelle entrée, historique -----
+  const VIEWS = { home: 'view-home', new: 'entry-form', history: 'view-history' };
+
+  function showView(name) {
+    Object.entries(VIEWS).forEach(([key, id]) => {
+      $(id).hidden = key !== name;
+    });
+    window.scrollTo(0, 0);
+    if (name === 'history') refresh();
+  }
+
+  document.querySelectorAll('[data-go]').forEach((btn) => {
+    btn.addEventListener('click', () => showView(btn.dataset.go));
   });
 
   // Démarrage

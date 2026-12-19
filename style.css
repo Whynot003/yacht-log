@@ -193,6 +193,47 @@ figure.thumb button.small {
 }
 fieldset.traversee legend { color: var(--accent); font-weight: 600; padding: 0 6px; }
 .utc { font-size: 0.85rem; color: var(--accent); margin: -4px 0 10px; min-height: 1.1em; }
+.view[hidden] { display: none !important; }
+
+.home {
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  min-height: 62vh;
+  padding: 28px 18px;
+  border-radius: 16px;
+  color: #fff;
+  background:
+    linear-gradient(rgba(8, 24, 36, 0.35), rgba(8, 24, 36, 0.6)),
+    url('home-bg.jpg') center / cover no-repeat;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+.home .muted { color: rgba(255, 255, 255, 0.9); text-align: center; margin: 0; }
+.home .big-btn {
+  background: rgba(11, 61, 92, 0.85);
+  backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.home .big-btn.secondary {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
+.big-btn {
+  font-size: 1.15rem;
+  padding: 22px;
+  min-height: 72px;
+  width: 100%;
+}
+.back { margin-bottom: 12px; }
+
+.utc-clock {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 10px;
+}
 @media (prefers-color-scheme: dark) {
   .banner { background: #3a2f10; color: #f3dfa0; border-color: #6b5520; }
 }
