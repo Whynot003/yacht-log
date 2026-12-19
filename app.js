@@ -383,7 +383,8 @@
       del.type = 'button';
       del.className = 'danger';
       del.textContent = 'Supprimer';
-      del.addEventListener('click', async () => {
+      del.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
         if (!confirm('Supprimer cette entrée ?')) return;
         await JournalDB.delete(e.id);
         await refresh();
@@ -391,6 +392,7 @@
       actions.appendChild(del);
       li.appendChild(actions);
 
+      li.addEventListener('click', () => showDetail(e));
       listEl.appendChild(li);
     });
   }
@@ -398,6 +400,106 @@
   async function refresh() {
     render(await JournalDB.getAll());
     updateBackupBanner();
+  }
+
+  // ----- Détail d'une entrée : toutes les données -----
+  function showDetail(e) {
+    const box = $('detail-content');
+    box.innerHTML = '';
+
+    const title = document.createElement('h2');
+    title.textContent = `${TYPE_LABELS[e.type] || e.type} · ${formatDate(e.timestamp)}`;
+    box.appendChild(title);
+
+    const section = (name, rows) => {
+      const valid = rows.filter(([, v]) => v !== null && v !== undefined && v !== '');
+      if (!valid.length) return;
+      const h = document.createElement('h3');
+      h.textContent = name;
+      const dl = document.createElement('dl');
+      dl.className = 'detail';
+      valid.forEach(([label, value]) => {
+        const dt = document.createElement('dt');
+        dt.textContent = label;
+        const dd = document.createElement('dd');
+        dd.textContent = value;
+        dl.append(dt, dd);
+      });
+      box.append(h, dl);
+    };
+
+    const tr = e.traversee || {};
+    const dep = tr.depart || {};
+    const arr = tr.arrivee || {};
+    const vent = e.vent || {};
+    const m = e.moteurs || {};
+    const coords = (p) => (p.lat != null && p.lon != null ? `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` : null);
+
+    section('Traversée', [
+      ['Départ : lieu', dep.lieu],
+      ['Départ : coordonnées', coords(dep)],
+      ['Départ : heure locale saisie', dep.heure_locale],
+      ['Départ : heure UTC', dep.heure_utc ? formatDate(dep.heure_utc) : null],
+      ['Arrivée : lieu', arr.lieu],
+      ['Arrivée : coordonnées', coords(arr)],
+      ['Arrivée : heure locale saisie', arr.heure_locale],
+      ['Arrivée : heure UTC', arr.heure_utc ? formatDate(arr.heure_utc) : null]
+    ]);
+    section('Navigation', [
+      ['Cap', e.cap != null ? `${e.cap}°` : null],
+      ['Vitesse', e.vitesse_kn != null ? `${e.vitesse_kn} nds` : null]
+    ]);
+    section('Vent', [
+      ['Vitesse', vent.vitesse_kn != null ? `${vent.vitesse_kn} nds` : null],
+      ['Force Beaufort', vent.force_bf != null ? `BF${vent.force_bf}` : null],
+      ['Direction', vent.direction || null]
+    ]);
+    section('Mer et météo', [
+      ['État de la mer', e.mer],
+      ['Pression', e.pression_hpa != null ? `${e.pression_hpa} hPa` : null]
+    ]);
+    section('Moteurs et énergie', [
+      ['Heures moteur bâbord', m.babord_h != null ? `${m.babord_h} h` : null],
+      ['Heures moteur tribord', m.tribord_h != null ? `${m.tribord_h} h` : null],
+      ['Carburant', e.carburant_l != null ? `${e.carburant_l} L` : null]
+    ]);
+    section('Équipage', [['Personnes à bord', (e.equipage || []).join(', ') || null]]);
+    section('Note', [['Texte', e.note]]);
+
+    if (e.photos && e.photos.length) {
+      const h = document.createElement('h3');
+      h.textContent = 'Photos';
+      const grid = document.createElement('div');
+      grid.className = 'photo-grid';
+      e.photos.forEach((p) => {
+        const fig = document.createElement('figure');
+        fig.style.margin = '0';
+        const img = document.createElement('img');
+        img.src = p.image;
+        img.alt = `Photo ${PHOTO_LABELS[p.categorie] || ''}`;
+        const cap = document.createElement('figcaption');
+        cap.textContent = PHOTO_LABELS[p.categorie] || p.categorie;
+        fig.append(img, cap);
+        grid.appendChild(fig);
+      });
+      box.append(h, grid);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'entry-actions detail-actions';
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'danger';
+    del.textContent = 'Supprimer cette entrée';
+    del.addEventListener('click', async () => {
+      if (!confirm('Supprimer cette entrée ?')) return;
+      await JournalDB.delete(e.id);
+      showView('history');
+    });
+    actions.appendChild(del);
+    box.appendChild(actions);
+
+    showView('detail');
   }
 
   // ----- Effacer tout -----
@@ -520,7 +622,7 @@
   });
 
   // ----- Navigation : accueil, nouvelle entrée, historique -----
-  const VIEWS = { home: 'view-home', new: 'entry-form', history: 'view-history' };
+  const VIEWS = { home: 'view-home', new: 'entry-form', history: 'view-history', detail: 'view-detail' };
 
   function showView(name) {
     Object.entries(VIEWS).forEach(([key, id]) => {

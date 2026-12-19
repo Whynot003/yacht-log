@@ -193,7 +193,27 @@ figure.thumb button.small {
 }
 fieldset.traversee legend { color: var(--accent); font-weight: 600; padding: 0 6px; }
 .utc { font-size: 0.85rem; color: var(--accent); margin: -4px 0 10px; min-height: 1.1em; }
-.view[hidden] { display: none !important; }
+[hidden] { display: none !important; }
+
+#entries li { cursor: pointer; }
+#view-detail h2 { font-size: 1.05rem; margin: 0 0 8px; }
+#view-detail h3 { font-size: 0.95rem; color: var(--accent); margin: 16px 0 6px; }
+dl.detail {
+  display: grid;
+  grid-template-columns: minmax(120px, auto) 1fr;
+  gap: 6px 14px;
+  margin: 0;
+}
+dl.detail dt { color: var(--muted); font-size: 0.9rem; }
+dl.detail dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.photo-grid img { width: 100%; border-radius: 8px; display: block; border: 1px solid var(--border); }
+.photo-grid figcaption { font-size: 0.8rem; color: var(--muted); text-align: center; }
+.detail-actions { margin-top: 20px; }
 
 .home {
   display: grid;
