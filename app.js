@@ -609,6 +609,10 @@
     ['dep-utc', 'arr-utc', 'vent-bf', 'entry-utc'].forEach((id) => {
       $(id).textContent = '';
     });
+    // Champs de la traversée (départ et arrivée) remis à vide
+    ['dep-lieu', 'dep-heure', 'dep-lat', 'dep-lon', 'arr-lieu', 'arr-heure', 'arr-lat', 'arr-lon'].forEach((id) => {
+      $(id).value = '';
+    });
     pendingPhotos = [];
     renderPendingPhotos();
     updateTypeFields();

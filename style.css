@@ -191,8 +191,7 @@ figure.thumb button.small {
   border-radius: 50%;
   line-height: 1;
 }
-fieldset.traversee legend { color: var(--accent); font-weight: 600; padding: 0 6px; }
-.utc { font-size: 0.85rem; color: var(--accent); margin: -4px 0 10px; min-height: 1.1em; }
+fieldset.traversee legend { color: var(--accent); font-weight: 600; padding: 0 6px; }.utc { font-size: 0.85rem; color: var(--accent); margin: -4px 0 10px; min-height: 1.1em; }
 [hidden] { display: none !important; }
 
 #entries li { cursor: pointer; }
