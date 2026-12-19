@@ -64,6 +64,28 @@
   bindUtcPreview('dep-heure', 'dep-utc');
   bindUtcPreview('arr-heure', 'arr-utc');
 
+  // Remplit latitude/longitude d'un point (départ ou arrivée) avec le GPS
+  function bindPointGps(prefix) {
+    $(`${prefix}-gps`).addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        setStatus('GPS non disponible sur cet appareil.', true);
+        return;
+      }
+      setStatus('Recherche de la position…');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          $(`${prefix}-lat`).value = pos.coords.latitude.toFixed(5);
+          $(`${prefix}-lon`).value = pos.coords.longitude.toFixed(5);
+          setStatus('Coordonnées ajoutées.');
+        },
+        (err) => setStatus(`Erreur GPS : ${err.message}`, true),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    });
+  }
+  bindPointGps('dep');
+  bindPointGps('arr');
+
   // Aperçu en direct de la force Beaufort calculée à partir des nœuds
   $('vent-kn').addEventListener('input', () => {
     const bf = beaufortFromKnots(numOrNull($('vent-kn').value));
@@ -180,6 +202,19 @@
       return;
     }
 
+    for (const [label, p] of [['départ', 'dep'], ['arrivée', 'arr']]) {
+      const lat = numOrNull($(`${p}-lat`).value);
+      const lon = numOrNull($(`${p}-lon`).value);
+      if ((lat === null) !== (lon === null)) {
+        setStatus(`Renseignez latitude et longitude pour le point de ${label}.`, true);
+        return;
+      }
+      if (lat !== null && (lat < -90 || lat > 90 || lon < -180 || lon > 180)) {
+        setStatus(`Coordonnées du point de ${label} hors limites.`, true);
+        return;
+      }
+    }
+
     const entry = {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
       // Horodatage UTC ISO 8601 : évite les erreurs de fuseau pendant une traversée
@@ -204,11 +239,15 @@
       traversee: {
         depart: {
           lieu: strOrNull($('dep-lieu').value),
+          lat: numOrNull($('dep-lat').value),
+          lon: numOrNull($('dep-lon').value),
           heure_locale: strOrNull($('dep-heure').value),
           heure_utc: depUtc
         },
         arrivee: {
           lieu: strOrNull($('arr-lieu').value),
+          lat: numOrNull($('arr-lat').value),
+          lon: numOrNull($('arr-lon').value),
           heure_locale: strOrNull($('arr-heure').value),
           heure_utc: arrUtc
         }
@@ -238,16 +277,23 @@
     return d.toLocaleString('fr-FR', { timeZone: 'UTC', dateStyle: 'short', timeStyle: 'short' }) + ' UTC';
   }
 
+  // Texte d'un point : nom, coordonnées et heure UTC (tous optionnels)
+  function pointText(p) {
+    const pieces = [];
+    if (p.lieu) pieces.push(p.lieu);
+    if (p.lat != null && p.lon != null) pieces.push(`(${p.lat.toFixed(4)}, ${p.lon.toFixed(4)})`);
+    if (p.heure_utc) pieces.push(formatDate(p.heure_utc));
+    return pieces.join(' ');
+  }
+
   function summarize(e) {
     const parts = [];
     const tr = e.traversee || {};
-    if (tr.depart && (tr.depart.lieu || tr.depart.heure_utc)) {
-      const when = tr.depart.heure_utc ? ` ${formatDate(tr.depart.heure_utc)}` : '';
-      parts.push(`départ ${tr.depart.lieu || ''}${when}`.trim());
+    if (tr.depart && (tr.depart.lieu || tr.depart.lat != null || tr.depart.heure_utc)) {
+      parts.push(`départ ${pointText(tr.depart)}`.trim());
     }
-    if (tr.arrivee && (tr.arrivee.lieu || tr.arrivee.heure_utc)) {
-      const when = tr.arrivee.heure_utc ? ` ${formatDate(tr.arrivee.heure_utc)}` : '';
-      parts.push(`arrivée ${tr.arrivee.lieu || ''}${when}`.trim());
+    if (tr.arrivee && (tr.arrivee.lieu || tr.arrivee.lat != null || tr.arrivee.heure_utc)) {
+      parts.push(`arrivée ${pointText(tr.arrivee)}`.trim());
     }
     if (e.lat !== null && e.lon !== null) parts.push(`${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}`);
     if (e.cap !== null) parts.push(`cap ${e.cap}°`);
@@ -347,7 +393,8 @@
   // ----- Export CSV (séparateur ; et BOM pour Excel français) -----
   const CSV_COLUMNS = [
     'timestamp_utc', 'type',
-    'depart_lieu', 'depart_heure_utc', 'arrivee_lieu', 'arrivee_heure_utc',
+    'depart_lieu', 'depart_lat', 'depart_lon', 'depart_heure_utc',
+    'arrivee_lieu', 'arrivee_lat', 'arrivee_lon', 'arrivee_heure_utc',
     'lat', 'lon', 'cap', 'vitesse_kn',
     'vent_kn', 'vent_bf', 'vent_direction', 'mer', 'pression_hpa',
     'moteur_babord_h', 'moteur_tribord_h', 'carburant_l', 'equipage', 'note', 'photos_nb'
@@ -369,7 +416,8 @@
       const m = e.moteurs || {};
       rows.push([
         e.timestamp, e.type,
-        dep.lieu, dep.heure_utc, arr.lieu, arr.heure_utc,
+        dep.lieu, dep.lat, dep.lon, dep.heure_utc,
+        arr.lieu, arr.lat, arr.lon, arr.heure_utc,
         e.lat, e.lon, e.cap, e.vitesse_kn,
         e.vent ? e.vent.vitesse_kn : '', e.vent ? e.vent.force_bf : '', e.vent ? e.vent.direction : '',
         e.mer, e.pression_hpa, m.babord_h, m.tribord_h, e.carburant_l,
