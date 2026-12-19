@@ -204,6 +204,16 @@ body[data-role="lecture"] .writer-only { display: none !important; }
 
 .status-line { color: var(--danger); min-height: 1.2em; margin: 8px 0 0; }
 .center-row { display: flex; justify-content: center; margin: 0 0 12px; }
+
+/* Restaurer : même taille et alignement que les boutons de l'en-tête, fond distinct */
+header .btn-like {
+  margin: 0;
+  flex: none;
+  font-size: 1rem;
+  color: #fff;
+  padding: 10px 14px;
+}
+header .btn-like.restore { background: #c9851a; }
 #view-boat h3 { font-size: 0.95rem; color: var(--accent); margin: 12px 0 6px; }
 #view-detail h2 { font-size: 1.05rem; margin: 0 0 8px; }
 #view-detail h3 { font-size: 0.95rem; color: var(--accent); margin: 16px 0 6px; }

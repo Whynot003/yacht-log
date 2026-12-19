@@ -23,7 +23,7 @@
     <div class="header-actions">
       <button id="btn-export-csv" type="button">CSV</button>
       <button id="btn-export-json" type="button">Sauvegarde</button>
-      <label class="btn-like captain-only" for="input-import">Restaurer</label>
+      <label class="btn-like restore captain-only" for="input-import">Restaurer</label>
       <input id="input-import" type="file" accept="application/json" hidden>
     </div>
   </header>
@@ -136,10 +136,6 @@
         </label>
       </div>
 
-      <div class="center-row">
-        <button id="btn-gps" type="button" class="secondary">📍 Cap et vitesse</button>
-      </div>
-
       <fieldset id="position-block" class="traversee" hidden>
         <legend>Position</legend>
         <div class="row">
@@ -148,6 +144,10 @@
           <button id="pos-gps" type="button" class="secondary">📍 Position</button>
         </div>
       </fieldset>
+
+      <div class="center-row">
+        <button id="btn-gps" type="button" class="secondary">📍 Cap et vitesse</button>
+      </div>
 
       <div class="row">
         <label>Cap (°) <input id="cap" type="number" min="0" max="360"></label>
