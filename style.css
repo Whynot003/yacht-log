@@ -205,6 +205,9 @@ body[data-role="lecture"] .writer-only { display: none !important; }
 .status-line { color: var(--danger); min-height: 1.2em; margin: 8px 0 0; }
 .center-row { display: flex; justify-content: center; margin: 0 0 12px; }
 
+/* Vent et direction alignés sur la même ligne (l'aperçu Beaufort ne décale pas la direction) */
+.wind-row { align-items: flex-start; }
+
 /* Restaurer : même taille et alignement que les boutons de l'en-tête, fond distinct */
 header .btn-like {
   margin: 0;
