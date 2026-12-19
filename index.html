@@ -137,6 +137,15 @@
         <button id="btn-gps" type="button" class="secondary">📍 Cap et vitesse</button>
       </div>
 
+      <fieldset id="position-block" class="traversee" hidden>
+        <legend>Position</legend>
+        <div class="row">
+          <label>Latitude <input id="pos-lat" type="number" step="any" placeholder="43.2965"></label>
+          <label>Longitude <input id="pos-lon" type="number" step="any" placeholder="5.3698"></label>
+          <button id="pos-gps" type="button" class="secondary">📍 Position</button>
+        </div>
+      </fieldset>
+
       <div class="row">
         <label>Cap (°) <input id="cap" type="number" min="0" max="360"></label>
         <label>Vitesse (nds) <input id="vitesse" type="number" step="0.1" min="0"></label>

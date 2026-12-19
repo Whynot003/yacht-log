@@ -85,6 +85,18 @@
   }
   bindPointGps('dep');
   bindPointGps('arr');
+  bindPointGps('pos');
+
+  // Position : affichée seulement pour les événements et la météo
+  const POSITION_TYPES = ['evenement', 'meteo'];
+  function positionVisible() {
+    return POSITION_TYPES.includes($('type').value);
+  }
+  function updateTypeFields() {
+    $('position-block').hidden = !positionVisible();
+  }
+  $('type').addEventListener('change', updateTypeFields);
+  updateTypeFields();
 
   // Heure de l'entrée : locale saisie, convertie en UTC pour l'enregistrement
   function setNowTime() {
@@ -219,7 +231,9 @@
       return;
     }
 
-    for (const [label, p] of [['départ', 'dep'], ['arrivée', 'arr']]) {
+    const pointsToCheck = [['départ', 'dep'], ['arrivée', 'arr']];
+    if (positionVisible()) pointsToCheck.push(['position', 'pos']);
+    for (const [label, p] of pointsToCheck) {
       const lat = numOrNull($(`${p}-lat`).value);
       const lon = numOrNull($(`${p}-lon`).value);
       if ((lat === null) !== (lon === null)) {
@@ -268,6 +282,9 @@
         }
       },
       equipage,
+      position: positionVisible()
+        ? { lat: numOrNull($('pos-lat').value), lon: numOrNull($('pos-lon').value) }
+        : null,
       photos: pendingPhotos.map((p) => ({ categorie: p.categorie, image: p.image })),
       note: strOrNull($('note').value)
     };
@@ -279,6 +296,7 @@
       $('arr-utc').textContent = '';
       $('vent-bf').textContent = '';
       setNowTime();
+      updateTypeFields();
       setStatus('Entrée enregistrée.');
       await refresh();
     } catch (err) {
@@ -311,7 +329,9 @@
     if (tr.arrivee && (tr.arrivee.lieu || tr.arrivee.lat != null || tr.arrivee.heure_utc)) {
       parts.push(`arrivée ${pointText(tr.arrivee)}`.trim());
     }
-    if (e.lat != null && e.lon != null) parts.push(`${e.lat.toFixed(4)}, ${e.lon.toFixed(4)}`);
+    if (e.position && (e.position.lat != null || e.position.lon != null)) {
+      parts.push(`position ${e.position.lat ?? '?'}, ${e.position.lon ?? '?'}`);
+    }
     if (e.cap !== null) parts.push(`cap ${e.cap}°`);
     if (e.vitesse_kn !== null) parts.push(`${e.vitesse_kn} nds`);
     if (e.vent && (e.vent.vitesse_kn !== null || e.vent.force_bf !== null)) {
@@ -445,6 +465,11 @@
       ['Arrivée : heure locale saisie', arr.heure_locale],
       ['Arrivée : heure UTC', arr.heure_utc ? formatDate(arr.heure_utc) : null]
     ]);
+    const pos = e.position || {};
+    section('Position', [
+      ['Latitude', pos.lat != null ? pos.lat.toFixed(5) : null],
+      ['Longitude', pos.lon != null ? pos.lon.toFixed(5) : null]
+    ]);
     section('Navigation', [
       ['Cap', e.cap != null ? `${e.cap}°` : null],
       ['Vitesse', e.vitesse_kn != null ? `${e.vitesse_kn} nds` : null]
@@ -514,7 +539,7 @@
     'timestamp_utc', 'type',
     'depart_lieu', 'depart_lat', 'depart_lon', 'depart_heure_utc',
     'arrivee_lieu', 'arrivee_lat', 'arrivee_lon', 'arrivee_heure_utc',
-    'cap', 'vitesse_kn',
+    'position_lat', 'position_lon', 'cap', 'vitesse_kn',
     'vent_kn', 'vent_bf', 'vent_direction', 'mer', 'pression_hpa',
     'moteur_babord_h', 'moteur_tribord_h', 'carburant_l', 'equipage', 'note', 'photos_nb'
   ];
@@ -533,11 +558,12 @@
       const dep = tr.depart || {};
       const arr = tr.arrivee || {};
       const m = e.moteurs || {};
+      const pos = e.position || {};
       rows.push([
         e.timestamp, e.type,
         dep.lieu, dep.lat, dep.lon, dep.heure_utc,
         arr.lieu, arr.lat, arr.lon, arr.heure_utc,
-        e.cap, e.vitesse_kn,
+        pos.lat, pos.lon, e.cap, e.vitesse_kn,
         e.vent ? e.vent.vitesse_kn : '', e.vent ? e.vent.force_bf : '', e.vent ? e.vent.direction : '',
         e.mer, e.pression_hpa, m.babord_h, m.tribord_h, e.carburant_l,
         (e.equipage || []).join(', '), e.note, (e.photos || []).length
