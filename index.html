@@ -89,7 +89,7 @@
 
     <form id="entry-form" class="card writer-only" hidden>
       <button type="button" class="secondary back" data-go="home">← Accueil</button>
-      <h2>Nouvelle entrée</h2>
+      <h2 id="form-title">Nouvelle entrée</h2>
 
       <p id="utc-clock" class="utc-clock"></p>
       <div class="row">
@@ -211,6 +211,7 @@
       <div class="row actions">
         <button type="submit">Enregistrer</button>
         <button type="reset" class="secondary">Vider</button>
+        <button type="button" id="cancel-edit" class="secondary" hidden>Annuler la modification</button>
       </div>
       <p id="status" role="status"></p>
     </form>

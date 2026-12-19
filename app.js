@@ -247,7 +247,7 @@
     }
 
     const entry = {
-      id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(),
+      id: editingId || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()),
       // Horodatage UTC ISO 8601 : évite les erreurs de fuseau pendant une traversée
       timestamp: localToUtc($('entry-time').value) || new Date().toISOString(),
       type: $('type').value,
@@ -297,6 +297,12 @@
       $('vent-bf').textContent = '';
       setNowTime();
       updateTypeFields();
+      const wasEditing = editingId !== null;
+      exitEdit();
+      if (wasEditing) {
+        showView('history');
+        return;
+      }
       setStatus('Entrée enregistrée.');
       await refresh();
     } catch (err) {
@@ -521,11 +527,95 @@
       await JournalDB.delete(e.id);
       showView('history');
     });
-    actions.appendChild(del);
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'secondary captain-only';
+    edit.textContent = 'Modifier cette entrée';
+    edit.addEventListener('click', () => startEdit(e));
+    actions.append(edit, del);
     box.appendChild(actions);
 
     showView('detail');
   }
+
+  // ----- Modifier une entrée existante (capitaine uniquement) -----
+  let editingId = null;
+
+  // Date/heure UTC -> valeur locale pour le champ datetime-local
+  function toLocalInput(iso) {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function setValue(id, value) {
+    const el = $(id);
+    el.value = value === null || value === undefined ? '' : value;
+    el.dispatchEvent(new Event('input'));
+  }
+
+  function fillForm(e) {
+    const tr = e.traversee || {};
+    const dep = tr.depart || {};
+    const arr = tr.arrivee || {};
+    const vent = e.vent || {};
+    const m = e.moteurs || {};
+    const pos = e.position || {};
+    setValue('type', e.type);
+    setValue('dep-lieu', dep.lieu);
+    setValue('dep-lat', dep.lat);
+    setValue('dep-lon', dep.lon);
+    setValue('dep-heure', dep.heure_locale);
+    setValue('arr-lieu', arr.lieu);
+    setValue('arr-lat', arr.lat);
+    setValue('arr-lon', arr.lon);
+    setValue('arr-heure', arr.heure_locale);
+    setValue('pos-lat', pos.lat);
+    setValue('pos-lon', pos.lon);
+    setValue('cap', e.cap);
+    setValue('vitesse', e.vitesse_kn);
+    setValue('vent-kn', vent.vitesse_kn);
+    setValue('vent-dir', vent.direction);
+    setValue('mer', e.mer);
+    setValue('pression', e.pression_hpa);
+    setValue('moteur-bab', m.babord_h);
+    setValue('moteur-tri', m.tribord_h);
+    setValue('carburant', e.carburant_l);
+    setValue('equipage', (e.equipage || []).join(', '));
+    setValue('note', e.note);
+    setValue('entry-time', toLocalInput(e.timestamp));
+    pendingPhotos = (e.photos || []).map((p) => ({ categorie: p.categorie, image: p.image }));
+    renderPendingPhotos();
+    updateTypeFields();
+  }
+
+  function startEdit(e) {
+    fillForm(e);
+    editingId = e.id;
+    $('form-title').textContent = 'Modifier l\'entrée';
+    $('cancel-edit').hidden = false;
+    showView('new');
+  }
+
+  function exitEdit() {
+    editingId = null;
+    $('form-title').textContent = 'Nouvelle entrée';
+    $('cancel-edit').hidden = true;
+  }
+
+  $('cancel-edit').addEventListener('click', () => {
+    form.reset();
+    exitEdit();
+    showView('history');
+  });
+
+  $('go-new').addEventListener('click', () => {
+    form.reset();
+    exitEdit();
+    setNowTime();
+  });
 
   // ----- Effacer tout -----
   $('btn-clear').addEventListener('click', async () => {
