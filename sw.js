@@ -1,5 +1,5 @@
 // Service worker : met l'application en cache pour un usage hors ligne en mer.
-const CACHE = 'yacht-log-v5';
+const CACHE = 'yacht-log-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -12,7 +12,9 @@ const ASSETS = [
   './icon-192.png',
   './icon-512.png',
   './yacht.jpg',
-  './home-bg.jpg'
+  './home-bg.jpg',
+  './cloud.js',
+  './firebase-config.js'
 ];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,66 @@
+rules_version = '2';
+
+// À coller dans Firebase Console > Firestore Database > Règles, puis cliquer sur Publier.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function me() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function inBoat(boatId) {
+      return hasProfile() && me().boatId == boatId;
+    }
+
+    function isCaptain(boatId) {
+      return inBoat(boatId) && me().role == 'capitaine';
+    }
+
+    function canWrite(boatId) {
+      return inBoat(boatId) && me().role in ['capitaine', 'equipier'];
+    }
+
+    // Codes d'invitation : lecture d'un code précis uniquement, jamais de liste
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && isCaptain(request.resource.data.boatId);
+      allow delete: if signedIn() && isCaptain(resource.data.boatId);
+    }
+
+    match /boats/{boatId} {
+      allow create: if signedIn() && request.resource.data.captainUid == request.auth.uid;
+      allow read: if inBoat(boatId);
+      allow update, delete: if isCaptain(boatId);
+    }
+
+    // Profil : le bateau et le rôle sont attribués à la création, jamais modifiables
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid && (
+        (request.resource.data.role == 'capitaine'
+          && get(/databases/$(database)/documents/boats/$(request.resource.data.boatId)).data.captainUid == uid)
+        ||
+        (request.resource.data.role in ['equipier', 'lecture']
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.boatId == request.resource.data.boatId
+          && get(/databases/$(database)/documents/invites/$(request.resource.data.inviteCode)).data.role == request.resource.data.role)
+      );
+      allow update, delete: if false;
+    }
+
+    // Entrées du journal : tous les membres lisent, capitaine et équipier ajoutent,
+    // seul le capitaine modifie ou supprime
+    match /boats/{boatId}/entries/{entryId} {
+      allow read: if inBoat(boatId);
+      allow create: if canWrite(boatId) && request.resource.data.createdBy == request.auth.uid;
+      allow update, delete: if isCaptain(boatId);
+    }
+  }
+}

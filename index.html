@@ -23,7 +23,7 @@
     <div class="header-actions">
       <button id="btn-export-csv" type="button">CSV</button>
       <button id="btn-export-json" type="button">Sauvegarde</button>
-      <label class="btn-like" for="input-import">Restaurer</label>
+      <label class="btn-like captain-only" for="input-import">Restaurer</label>
       <input id="input-import" type="file" accept="application/json" hidden>
     </div>
   </header>
@@ -31,13 +31,63 @@
   <main>
     <div id="backup-banner" class="banner" hidden></div>
 
-    <section id="view-home" class="home">
-      <p id="home-count" class="muted"></p>
-      <button id="go-new" type="button" class="big-btn" data-go="new">➕ Nouvelle entrée</button>
-      <button id="go-history" type="button" class="big-btn secondary" data-go="history">📖 Historique</button>
+    <section id="view-auth" class="card" hidden>
+      <h2>Connexion</h2>
+      <form id="auth-form">
+        <label>E-mail <input id="auth-email" type="email" autocomplete="email" required></label>
+        <label>Mot de passe <input id="auth-pass" type="password" autocomplete="current-password" minlength="6" required></label>
+        <div class="row actions">
+          <button type="submit">Se connecter</button>
+          <button type="button" id="btn-register" class="secondary">Créer un compte</button>
+        </div>
+      </form>
+      <p id="auth-status" class="status-line" role="status"></p>
     </section>
 
-    <form id="entry-form" class="card" hidden>
+    <section id="view-setup" class="card" hidden>
+      <h2>Votre bateau</h2>
+      <p class="muted">Créez un bateau (vous en serez le capitaine) ou rejoignez-en un avec un code d'invitation.</p>
+      <form id="create-boat-form" class="row">
+        <label>Nom du bateau <input id="boat-name" type="text" placeholder="Absolute 64" required></label>
+        <button type="submit">Créer</button>
+      </form>
+      <form id="join-form" class="row">
+        <label>Code d'invitation <input id="join-code" type="text" autocapitalize="characters" required></label>
+        <button type="submit" class="secondary">Rejoindre</button>
+      </form>
+      <p id="setup-status" class="status-line" role="status"></p>
+      <button type="button" class="secondary logout">Se déconnecter</button>
+    </section>
+
+    <section id="view-boat" class="card" hidden>
+      <button type="button" class="secondary back" data-go="home">← Accueil</button>
+      <h2 id="boat-title">Bateau</h2>
+      <p id="boat-info" class="muted"></p>
+      <div class="captain-only">
+        <h3>Inviter quelqu'un</h3>
+        <div class="row">
+          <label>Accès
+            <select id="invite-role">
+              <option value="equipier">Équipier</option>
+              <option value="lecture">Lecture seule</option>
+            </select>
+          </label>
+          <button id="btn-invite" type="button">Créer un code</button>
+        </div>
+        <p>Code : <strong id="invite-code"></strong></p>
+        <p class="muted">Ce code permet de rejoindre le bateau avec l'accès choisi.</p>
+      </div>
+      <button type="button" class="secondary logout">Se déconnecter</button>
+    </section>
+
+    <section id="view-home" class="home">
+      <p id="home-count" class="muted"></p>
+      <button id="go-new" type="button" class="big-btn writer-only" data-go="new">➕ Nouvelle entrée</button>
+      <button id="go-history" type="button" class="big-btn secondary" data-go="history">📖 Historique</button>
+      <button id="go-boat" type="button" class="big-btn secondary" data-go="boat">👥 Bateau et accès</button>
+    </section>
+
+    <form id="entry-form" class="card writer-only" hidden>
       <button type="button" class="secondary back" data-go="home">← Accueil</button>
       <h2>Nouvelle entrée</h2>
 
@@ -155,7 +205,7 @@
       <button type="button" class="secondary back" data-go="home">← Accueil</button>
       <div class="list-header">
         <h2>Historique</h2>
-        <button id="btn-clear" type="button" class="danger">Tout effacer</button>
+        <button id="btn-clear" type="button" class="danger captain-only">Tout effacer</button>
       </div>
       <p id="count" class="muted"></p>
       <ul id="entries"></ul>
@@ -167,8 +217,8 @@
     </section>
   </main>
 
-  <script src="db.js"></script>
-  <script src="app.js"></script>
+  <script type="module" src="cloud.js"></script>
+  <script src="app.js" defer></script>
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').catch(console.error);

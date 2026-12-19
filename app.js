@@ -137,7 +137,7 @@
   let pendingPhotos = [];
 
   // Réduit l'image (côté max 1280 px, JPEG) pour limiter le stockage
-  function resizeImage(file, maxSide = 1280, quality = 0.8) {
+  function resizeImage(file, maxSide = 1024, quality = 0.7) {
     return new Promise((resolve, reject) => {
       const img = new Image();
       const url = URL.createObjectURL(file);
@@ -283,7 +283,7 @@
       await refresh();
     } catch (err) {
       console.error(err);
-      setStatus('Échec de l\'enregistrement.', true);
+      setStatus(err.message || 'Échec de l\'enregistrement.', true);
     }
   });
 
@@ -381,7 +381,7 @@
       actions.className = 'entry-actions';
       const del = document.createElement('button');
       del.type = 'button';
-      del.className = 'danger';
+      del.className = 'danger captain-only';
       del.textContent = 'Supprimer';
       del.addEventListener('click', async (ev) => {
         ev.stopPropagation();
@@ -489,7 +489,7 @@
     actions.className = 'entry-actions detail-actions';
     const del = document.createElement('button');
     del.type = 'button';
-    del.className = 'danger';
+    del.className = 'danger captain-only';
     del.textContent = 'Supprimer cette entrée';
     del.addEventListener('click', async () => {
       if (!confirm('Supprimer cette entrée ?')) return;
@@ -622,21 +622,118 @@
   });
 
   // ----- Navigation : accueil, nouvelle entrée, historique -----
-  const VIEWS = { home: 'view-home', new: 'entry-form', history: 'view-history', detail: 'view-detail' };
+  const VIEWS = {
+    auth: 'view-auth', setup: 'view-setup', boat: 'view-boat',
+    home: 'view-home', new: 'entry-form', history: 'view-history', detail: 'view-detail'
+  };
+  let currentView = null;
 
   function showView(name) {
     Object.entries(VIEWS).forEach(([key, id]) => {
       $(id).hidden = key !== name;
     });
+    currentView = name;
     window.scrollTo(0, 0);
     if (name === 'history') refresh();
+    if (name === 'boat') fillBoatView();
   }
 
   document.querySelectorAll('[data-go]').forEach((btn) => {
     btn.addEventListener('click', () => showView(btn.dataset.go));
   });
 
+  // ----- Connexion, rôles et bateau -----
+  const ROLE_LABELS = { capitaine: 'Capitaine', equipier: 'Équipier', lecture: 'Lecture seule' };
+  const AUTH_MESSAGES = {
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+    'auth/invalid-email': 'Adresse e-mail invalide.',
+    'auth/email-already-in-use': 'Cette adresse a déjà un compte.',
+    'auth/weak-password': 'Mot de passe trop court (6 caractères minimum).',
+    'auth/network-request-failed': 'Connexion internet nécessaire.',
+    'permission-denied': 'Accès refusé par les règles de sécurité.'
+  };
+  const errorText = (err) => AUTH_MESSAGES[err.code] || err.message || 'Une erreur est survenue.';
+
+  function applyState(s) {
+    document.body.dataset.role = s && s.status === 'ready' ? s.role : '';
+    if (!s || s.status === 'signedOut') {
+      showView('auth');
+      return;
+    }
+    if (s.status === 'error') {
+      $('auth-status').textContent = s.message;
+      showView('auth');
+      return;
+    }
+    if (s.status === 'noBoat') {
+      showView('setup');
+      return;
+    }
+    // Bateau prêt : on arrive à l'accueil depuis les écrans de connexion
+    if (currentView === null || currentView === 'auth' || currentView === 'setup') showView('home');
+    refresh();
+  }
+
+  function fillBoatView() {
+    const s = window.yachtState || {};
+    $('boat-title').textContent = s.boatName || 'Bateau';
+    $('boat-info').textContent = `${s.email || ''} · ${ROLE_LABELS[s.role] || ''}`;
+  }
+
+  document.addEventListener('cloud:state', (ev) => applyState(ev.detail));
+
+  $('auth-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    $('auth-status').textContent = '';
+    try {
+      await YachtCloud.signIn($('auth-email').value.trim(), $('auth-pass').value);
+    } catch (err) {
+      $('auth-status').textContent = errorText(err);
+    }
+  });
+
+  $('btn-register').addEventListener('click', async () => {
+    if (!$('auth-form').reportValidity()) return;
+    $('auth-status').textContent = '';
+    try {
+      await YachtCloud.register($('auth-email').value.trim(), $('auth-pass').value);
+    } catch (err) {
+      $('auth-status').textContent = errorText(err);
+    }
+  });
+
+  $('create-boat-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await YachtCloud.createBoat($('boat-name').value.trim());
+    } catch (err) {
+      $('setup-status').textContent = errorText(err);
+    }
+  });
+
+  $('join-form').addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    try {
+      await YachtCloud.joinBoat($('join-code').value.trim().toUpperCase());
+    } catch (err) {
+      $('setup-status').textContent = errorText(err);
+    }
+  });
+
+  $('btn-invite').addEventListener('click', async () => {
+    try {
+      $('invite-code').textContent = await YachtCloud.createInvite($('invite-role').value);
+    } catch (err) {
+      $('invite-code').textContent = errorText(err);
+    }
+  });
+
+  document.querySelectorAll('.logout').forEach((btn) => {
+    btn.addEventListener('click', () => YachtCloud.signOut());
+  });
+
   // Démarrage
+  applyState(window.yachtState || null);
   refresh().catch((err) => {
     console.error(err);
     setStatus('Impossible d\'ouvrir la base locale.', true);

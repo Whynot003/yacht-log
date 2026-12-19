@@ -196,6 +196,14 @@ fieldset.traversee legend { color: var(--accent); font-weight: 600; padding: 0 6
 [hidden] { display: none !important; }
 
 #entries li { cursor: pointer; }
+
+/* Droits selon le rôle (l'accès réel est contrôlé par les règles Firestore) */
+body[data-role="equipier"] .captain-only,
+body[data-role="lecture"] .captain-only,
+body[data-role="lecture"] .writer-only { display: none !important; }
+
+.status-line { color: var(--danger); min-height: 1.2em; margin: 8px 0 0; }
+#view-boat h3 { font-size: 0.95rem; color: var(--accent); margin: 12px 0 6px; }
 #view-detail h2 { font-size: 1.05rem; margin: 0 0 8px; }
 #view-detail h3 { font-size: 0.95rem; color: var(--accent); margin: 16px 0 6px; }
 dl.detail {
