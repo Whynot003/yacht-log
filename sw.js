@@ -1,5 +1,5 @@
 // Service worker : met l'application en cache pour un usage hors ligne en mer.
-const CACHE = 'yacht-log-v3';
+const CACHE = 'yacht-log-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -10,7 +10,8 @@ const ASSETS = [
   './icon.svg',
   './apple-touch-icon.png',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './yacht.jpg'
 ];
 
 self.addEventListener('install', (event) => {
