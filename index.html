@@ -92,33 +92,33 @@
       <h2 id="form-title">Nouvelle entrée</h2>
 
       <p id="utc-clock" class="utc-clock"></p>
-      <div class="row">
-        <label>Heure de l'entrée (locale)
-          <input id="entry-time" type="datetime-local">
-          <small id="entry-utc" class="utc"></small>
-        </label>
+      <div class="center-row">
         <button id="btn-now" type="button" class="secondary">Maintenant</button>
       </div>
+      <label>Heure de l'entrée (locale)
+        <input id="entry-time" type="datetime-local">
+        <small id="entry-utc" class="utc"></small>
+      </label>
 
       <fieldset class="traversee">
         <legend>Traversée</legend>
         <div class="row">
-          <label>Point de départ <input id="dep-lieu" type="text" placeholder="Port de Marseille"></label>
+          <label>Point de départ <input id="dep-lieu" type="text"></label>
           <label>Heure de départ (locale) <input id="dep-heure" type="datetime-local"></label>
         </div>
         <div class="row">
-          <label>Latitude départ <input id="dep-lat" type="number" step="any" placeholder="43.2965"></label>
-          <label>Longitude départ <input id="dep-lon" type="number" step="any" placeholder="5.3698"></label>
+          <label>Latitude départ <input id="dep-lat" type="number" step="any"></label>
+          <label>Longitude départ <input id="dep-lon" type="number" step="any"></label>
           <button id="dep-gps" type="button" class="secondary">📍 Position</button>
         </div>
         <p id="dep-utc" class="utc"></p>
         <div class="row">
-          <label>Point d'arrivée <input id="arr-lieu" type="text" placeholder="Porquerolles"></label>
+          <label>Point d'arrivée <input id="arr-lieu" type="text"></label>
           <label>Heure d'arrivée (locale) <input id="arr-heure" type="datetime-local"></label>
         </div>
         <div class="row">
-          <label>Latitude arrivée <input id="arr-lat" type="number" step="any" placeholder="43.0000"></label>
-          <label>Longitude arrivée <input id="arr-lon" type="number" step="any" placeholder="6.2000"></label>
+          <label>Latitude arrivée <input id="arr-lat" type="number" step="any"></label>
+          <label>Longitude arrivée <input id="arr-lon" type="number" step="any"></label>
           <button id="arr-gps" type="button" class="secondary">📍 Position</button>
         </div>
         <p id="arr-utc" class="utc"></p>
