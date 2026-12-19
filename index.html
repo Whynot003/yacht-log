@@ -102,6 +102,9 @@
 
       <fieldset class="traversee">
         <legend>Traversée</legend>
+        <div class="center-row">
+          <button id="dep-gps" type="button" class="secondary">📍 Position</button>
+        </div>
         <div class="row">
           <label>Point de départ <input id="dep-lieu" type="text"></label>
           <label>Heure de départ (locale) <input id="dep-heure" type="datetime-local"></label>
@@ -109,9 +112,11 @@
         <div class="row">
           <label>Latitude départ <input id="dep-lat" type="number" step="any"></label>
           <label>Longitude départ <input id="dep-lon" type="number" step="any"></label>
-          <button id="dep-gps" type="button" class="secondary">📍 Position</button>
         </div>
         <p id="dep-utc" class="utc"></p>
+        <div class="center-row">
+          <button id="arr-gps" type="button" class="secondary">📍 Position</button>
+        </div>
         <div class="row">
           <label>Point d'arrivée <input id="arr-lieu" type="text"></label>
           <label>Heure d'arrivée (locale) <input id="arr-heure" type="datetime-local"></label>
@@ -119,7 +124,6 @@
         <div class="row">
           <label>Latitude arrivée <input id="arr-lat" type="number" step="any"></label>
           <label>Longitude arrivée <input id="arr-lon" type="number" step="any"></label>
-          <button id="arr-gps" type="button" class="secondary">📍 Position</button>
         </div>
         <p id="arr-utc" class="utc"></p>
       </fieldset>
@@ -142,8 +146,8 @@
           <button id="pos-gps" type="button" class="secondary">📍 Position</button>
         </div>
         <div class="row">
-          <label>Latitude <input id="pos-lat" type="number" step="any" placeholder="43.2965"></label>
-          <label>Longitude <input id="pos-lon" type="number" step="any" placeholder="5.3698"></label>
+          <label>Latitude <input id="pos-lat" type="number" step="any"></label>
+          <label>Longitude <input id="pos-lon" type="number" step="any"></label>
         </div>
       </fieldset>
 
@@ -185,7 +189,7 @@
       </div>
 
       <label>Équipage (séparé par des virgules)
-        <input id="equipage" type="text" placeholder="Marie, Paul">
+        <input id="equipage" type="text">
       </label>
 
       <fieldset class="photos">
@@ -205,7 +209,7 @@
       </fieldset>
 
       <label>Note / événement
-        <textarea id="note" rows="3" placeholder="Ris dans la grand-voile, mouillage à 14h…"></textarea>
+        <textarea id="note" rows="3"></textarea>
       </label>
 
       <div class="row actions">
