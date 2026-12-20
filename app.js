@@ -67,6 +67,19 @@
   bindUtcPreview('arr-heure', 'arr-utc');
 
   // Remplit latitude/longitude d'un point (départ ou arrivée) avec le GPS
+  // Convertit une coordonnée décimale en degrés, minutes, secondes (ex. 43° 17′ 47.4″ N)
+  function formatDMS(value, isLat) {
+    const hemi = isLat ? (value >= 0 ? 'N' : 'S') : (value >= 0 ? 'E' : 'O');
+    const abs = Math.abs(value);
+    let deg = Math.floor(abs);
+    const minFloat = (abs - deg) * 60;
+    let min = Math.floor(minFloat);
+    let sec = Math.round((minFloat - min) * 600) / 10;
+    if (sec >= 60) { sec = 0; min += 1; }
+    if (min >= 60) { min = 0; deg += 1; }
+    return `${deg}° ${min}′ ${sec.toFixed(1)}″ ${hemi}`;
+  }
+
   function bindPointGps(prefix) {
     $(`${prefix}-gps`).addEventListener('click', () => {
       if (!navigator.geolocation) {
@@ -98,7 +111,7 @@
         setStatus('Renseignez latitude et longitude avant de copier.', true);
         return;
       }
-      const text = `${lat}, ${lon}`;
+      const text = `${formatDMS(parseFloat(lat), true)}, ${formatDMS(parseFloat(lon), false)}`;
       try {
         await navigator.clipboard.writeText(text);
         setStatus(`Coordonnées copiées : ${text}`);
@@ -518,7 +531,7 @@
     const arr = tr.arrivee || {};
     const vent = e.vent || {};
     const m = e.moteurs || {};
-    const coords = (p) => (p.lat != null && p.lon != null ? `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}` : null);
+    const coords = (p) => (p.lat != null && p.lon != null ? `${formatDMS(p.lat, true)}, ${formatDMS(p.lon, false)}` : null);
 
     section('Traversée', [
       ['Départ : lieu', dep.lieu],
@@ -532,8 +545,8 @@
     ]);
     const pos = e.position || {};
     section('Position', [
-      ['Latitude', pos.lat != null ? pos.lat.toFixed(5) : null],
-      ['Longitude', pos.lon != null ? pos.lon.toFixed(5) : null]
+      ['Latitude', pos.lat != null ? formatDMS(pos.lat, true) : null],
+      ['Longitude', pos.lon != null ? formatDMS(pos.lon, false) : null]
     ]);
     section('Navigation', [
       ['Cap', e.cap != null ? `${e.cap}°` : null],
