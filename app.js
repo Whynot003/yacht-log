@@ -89,6 +89,28 @@
   bindPointGps('arr');
   bindPointGps('pos');
 
+  // Copie "latitude, longitude" dans le presse-papiers, pour le coller dans Navily
+  function bindCopyCoords(prefix) {
+    $(`${prefix}-copy`).addEventListener('click', async () => {
+      const lat = $(`${prefix}-lat`).value.trim();
+      const lon = $(`${prefix}-lon`).value.trim();
+      if (!lat || !lon) {
+        setStatus('Renseignez latitude et longitude avant de copier.', true);
+        return;
+      }
+      const text = `${lat}, ${lon}`;
+      try {
+        await navigator.clipboard.writeText(text);
+        setStatus(`Coordonnées copiées : ${text}`);
+      } catch (err) {
+        setStatus('Copie impossible sur cet appareil.', true);
+      }
+    });
+  }
+  bindCopyCoords('dep');
+  bindCopyCoords('arr');
+  bindCopyCoords('pos');
+
   // Position : affichée seulement pour les événements et la météo
   const POSITION_TYPES = ['evenement', 'meteo'];
   function positionVisible() {
