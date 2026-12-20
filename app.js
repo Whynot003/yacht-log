@@ -453,7 +453,9 @@
     updateBackupBanner();
   }
 
+  // Filtrage immédiat : à chaque saisie ou changement de critère
   ['filter-type', 'filter-from', 'filter-to'].forEach((id) => {
+    $(id).addEventListener('input', applyFilters);
     $(id).addEventListener('change', applyFilters);
   });
   $('filter-reset').addEventListener('click', () => {
