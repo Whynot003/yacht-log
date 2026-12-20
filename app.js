@@ -115,6 +115,7 @@
         (pos) => {
           $(`${prefix}-lat`).value = pos.coords.latitude.toFixed(5);
           $(`${prefix}-lon`).value = pos.coords.longitude.toFixed(5);
+          $(`${prefix}-lat`).dispatchEvent(new Event('input'));
           setStatus('Coordonnées ajoutées.');
         },
         (err) => setStatus(`Erreur GPS : ${err.message}`, true),
@@ -147,6 +148,20 @@
   bindCopyCoords('dep');
   bindCopyCoords('arr');
   bindCopyCoords('pos');
+
+  // Affiche sous les champs latitude/longitude les coordonnées au format DMS
+  function updateDms(prefix) {
+    const lat = parseCoord($(`${prefix}-lat`).value, true);
+    const lon = parseCoord($(`${prefix}-lon`).value, false);
+    $(`${prefix}-dms`).textContent =
+      lat === null || lon === null ? '' : `${formatDMS(lat, true)}, ${formatDMS(lon, false)}`;
+  }
+  ['dep', 'arr', 'pos'].forEach((prefix) => {
+    [`${prefix}-lat`, `${prefix}-lon`].forEach((id) => {
+      $(id).addEventListener('input', () => updateDms(prefix));
+      $(id).addEventListener('change', () => updateDms(prefix));
+    });
+  });
 
   // Position : affichée seulement pour les événements et la météo
   const POSITION_TYPES = ['evenement', 'meteo'];
@@ -716,6 +731,9 @@
     // Champs de la traversée (départ et arrivée) remis à vide
     ['dep-lieu', 'dep-heure', 'dep-lat', 'dep-lon', 'arr-lieu', 'arr-heure', 'arr-lat', 'arr-lon'].forEach((id) => {
       $(id).value = '';
+    });
+    ['dep', 'arr', 'pos'].forEach((prefix) => {
+      $(`${prefix}-dms`).textContent = '';
     });
     pendingPhotos = [];
     renderPendingPhotos();
