@@ -23,6 +23,30 @@
     if (msg) setTimeout(() => { if (statusEl.textContent === msg) statusEl.textContent = ''; }, 4000);
   }
 
+  // Lit une coordonnée saisie en décimal (43.2965, 43,2965) ou en degrés/minutes/secondes
+  // (43° 17′ 47.4″ N, 43 17 47.4 N, 43° 17.79′ N). Retourne null si illisible.
+  function parseCoord(text, isLat) {
+    if (text === null || text === undefined) return null;
+    let t = String(text).trim();
+    if (t === '') return null;
+    t = t.replace(/[′’`]/g, "'").replace(/[″”]/g, '"').replace(/\s+/g, ' ').replace(',', '.');
+    const m = t.match(/^(-?\d{1,3}(?:\.\d+)?)\s*°?\s*(?:(\d{1,2}(?:\.\d+)?)\s*'?\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*"?\s*)?([NSEOWnseow])?$/);
+    if (!m) return null;
+    const deg = parseFloat(m[1]);
+    const min = m[2] !== undefined ? parseFloat(m[2]) : 0;
+    const sec = m[3] !== undefined ? parseFloat(m[3]) : 0;
+    if (min >= 60 || sec >= 60) return null;
+    const hemi = m[4] ? m[4].toUpperCase() : null;
+    if (hemi) {
+      const ok = isLat ? 'NS' : 'EOW';
+      if (!ok.includes(hemi)) return null;
+    }
+    let value = Math.abs(deg) + min / 60 + sec / 3600;
+    const negative = deg < 0 || hemi === 'S' || hemi === 'O' || hemi === 'W';
+    if (negative) value = -value;
+    return Math.round(value * 1e7) / 1e7;
+  }
+
   function numOrNull(value) {
     if (value === '' || value === null || value === undefined) return null;
     const n = Number(value);
@@ -105,13 +129,13 @@
   // Copie "latitude, longitude" dans le presse-papiers, pour le coller dans Navily
   function bindCopyCoords(prefix) {
     $(`${prefix}-copy`).addEventListener('click', async () => {
-      const lat = $(`${prefix}-lat`).value.trim();
-      const lon = $(`${prefix}-lon`).value.trim();
-      if (!lat || !lon) {
-        setStatus('Renseignez latitude et longitude avant de copier.', true);
+      const lat = parseCoord($(`${prefix}-lat`).value, true);
+      const lon = parseCoord($(`${prefix}-lon`).value, false);
+      if (lat === null || lon === null) {
+        setStatus('Renseignez des coordonnées lisibles avant de copier.', true);
         return;
       }
-      const text = `${formatDMS(parseFloat(lat), true)}, ${formatDMS(parseFloat(lon), false)}`;
+      const text = `${formatDMS(lat, true)}, ${formatDMS(lon, false)}`;
       try {
         await navigator.clipboard.writeText(text);
         setStatus(`Coordonnées copiées : ${text}`);
@@ -271,8 +295,14 @@
     const pointsToCheck = [['départ', 'dep'], ['arrivée', 'arr']];
     if (positionVisible()) pointsToCheck.push(['position', 'pos']);
     for (const [label, p] of pointsToCheck) {
-      const lat = numOrNull($(`${p}-lat`).value);
-      const lon = numOrNull($(`${p}-lon`).value);
+      const rawLat = $(`${p}-lat`).value;
+      const rawLon = $(`${p}-lon`).value;
+      if ((rawLat.trim() && parseCoord(rawLat, true) === null) || (rawLon.trim() && parseCoord(rawLon, false) === null)) {
+        setStatus(`Coordonnées illisibles pour le point de ${label}.`, true);
+        return;
+      }
+      const lat = parseCoord(rawLat, true);
+      const lon = parseCoord(rawLon, false);
       if ((lat === null) !== (lon === null)) {
         setStatus(`Renseignez latitude et longitude pour le point de ${label}.`, true);
         return;
@@ -305,22 +335,22 @@
       traversee: {
         depart: {
           lieu: strOrNull($('dep-lieu').value),
-          lat: numOrNull($('dep-lat').value),
-          lon: numOrNull($('dep-lon').value),
+          lat: parseCoord($('dep-lat').value, true),
+          lon: parseCoord($('dep-lon').value, false),
           heure_locale: strOrNull($('dep-heure').value),
           heure_utc: depUtc
         },
         arrivee: {
           lieu: strOrNull($('arr-lieu').value),
-          lat: numOrNull($('arr-lat').value),
-          lon: numOrNull($('arr-lon').value),
+          lat: parseCoord($('arr-lat').value, true),
+          lon: parseCoord($('arr-lon').value, false),
           heure_locale: strOrNull($('arr-heure').value),
           heure_utc: arrUtc
         }
       },
       equipage,
       position: positionVisible()
-        ? { lat: numOrNull($('pos-lat').value), lon: numOrNull($('pos-lon').value) }
+        ? { lat: parseCoord($('pos-lat').value, true), lon: parseCoord($('pos-lon').value, false) }
         : null,
       photos: pendingPhotos.map((p) => ({ categorie: p.categorie, image: p.image })),
       note: strOrNull($('note').value)
