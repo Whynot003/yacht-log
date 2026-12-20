@@ -169,7 +169,7 @@
   });
 
   // ----- Photos (paysage ou incident) -----
-  const PHOTO_LABELS = { paysage: 'Paysage', incident: 'Incident' };
+  const PHOTO_LABELS = { paysage: 'Paysage', incident: 'Incident', localisation: 'Localisation' };
   let pendingPhotos = [];
 
   // Réduit l'image (côté max 1280 px, JPEG) pour limiter le stockage
