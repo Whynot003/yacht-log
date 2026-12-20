@@ -168,8 +168,13 @@
   function positionVisible() {
     return POSITION_TYPES.includes($('type').value);
   }
+  // Le point d'arrivée n'est saisi que hors type Départ
+  function arrivalVisible() {
+    return $('type').value !== 'depart';
+  }
   function updateTypeFields() {
     $('position-block').hidden = !positionVisible();
+    $('arrival-block').hidden = !arrivalVisible();
   }
   $('type').addEventListener('change', updateTypeFields);
   updateTypeFields();
@@ -301,13 +306,15 @@
       .filter(Boolean);
 
     const depUtc = localToUtc($('dep-heure').value);
-    const arrUtc = localToUtc($('arr-heure').value);
+    const arrOn = arrivalVisible();
+    const arrUtc = arrOn ? localToUtc($('arr-heure').value) : null;
     if (depUtc && arrUtc && new Date(arrUtc) < new Date(depUtc)) {
       setStatus('L\'heure d\'arrivée est antérieure au départ.', true);
       return;
     }
 
-    const pointsToCheck = [['départ', 'dep'], ['arrivée', 'arr']];
+    const pointsToCheck = [['départ', 'dep']];
+    if (arrOn) pointsToCheck.push(['arrivée', 'arr']);
     if (positionVisible()) pointsToCheck.push(['position', 'pos']);
     for (const [label, p] of pointsToCheck) {
       const rawLat = $(`${p}-lat`).value;
@@ -356,10 +363,10 @@
           heure_utc: depUtc
         },
         arrivee: {
-          lieu: strOrNull($('arr-lieu').value),
-          lat: parseCoord($('arr-lat').value, true),
-          lon: parseCoord($('arr-lon').value, false),
-          heure_locale: strOrNull($('arr-heure').value),
+          lieu: arrOn ? strOrNull($('arr-lieu').value) : null,
+          lat: arrOn ? parseCoord($('arr-lat').value, true) : null,
+          lon: arrOn ? parseCoord($('arr-lon').value, false) : null,
+          heure_locale: arrOn ? strOrNull($('arr-heure').value) : null,
           heure_utc: arrUtc
         }
       },

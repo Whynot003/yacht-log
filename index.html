@@ -100,6 +100,18 @@
         <small id="entry-utc" class="utc"></small>
       </label>
 
+      <div class="row">
+        <label>Type
+          <select id="type">
+            <option value="depart">Départ</option>
+            <option value="arrivee">Arrivée</option>
+            <option value="evenement">Événement</option>
+            <option value="meteo">Météo</option>
+            <option value="moteur">Moteur / énergie</option>
+          </select>
+        </label>
+      </div>
+
       <fieldset class="traversee">
         <legend>Traversée</legend>
         <div class="center-row">
@@ -116,33 +128,24 @@
         </div>
         <p id="dep-dms" class="utc"></p>
         <p id="dep-utc" class="utc"></p>
-        <div class="center-row">
-          <button id="arr-gps" type="button" class="secondary">📍 Position</button>
-          <button id="arr-copy" type="button" class="secondary">📋 Copier</button>
-        </div>
-        <div class="row">
-          <label>Point d'arrivée <input id="arr-lieu" type="text"></label>
-          <label>Heure d'arrivée (locale) <input id="arr-heure" type="datetime-local"></label>
-        </div>
-        <div class="row">
-          <label>Latitude arrivée <input id="arr-lat" type="text" inputmode="decimal"></label>
-          <label>Longitude arrivée <input id="arr-lon" type="text" inputmode="decimal"></label>
-        </div>
-        <p id="arr-dms" class="utc"></p>
-        <p id="arr-utc" class="utc"></p>
-      </fieldset>
 
-      <div class="row">
-        <label>Type
-          <select id="type">
-            <option value="depart">Départ</option>
-            <option value="arrivee">Arrivée</option>
-            <option value="evenement">Événement</option>
-            <option value="meteo">Météo</option>
-            <option value="moteur">Moteur / énergie</option>
-          </select>
-        </label>
-      </div>
+        <div id="arrival-block">
+          <div class="center-row">
+            <button id="arr-gps" type="button" class="secondary">📍 Position</button>
+            <button id="arr-copy" type="button" class="secondary">📋 Copier</button>
+          </div>
+          <div class="row">
+            <label>Point d'arrivée <input id="arr-lieu" type="text"></label>
+            <label>Heure d'arrivée (locale) <input id="arr-heure" type="datetime-local"></label>
+          </div>
+          <div class="row">
+            <label>Latitude arrivée <input id="arr-lat" type="text" inputmode="decimal"></label>
+            <label>Longitude arrivée <input id="arr-lon" type="text" inputmode="decimal"></label>
+          </div>
+          <p id="arr-dms" class="utc"></p>
+          <p id="arr-utc" class="utc"></p>
+        </div>
+      </fieldset>
 
       <fieldset id="position-block" class="traversee" hidden>
         <legend>Position</legend>
@@ -157,25 +160,25 @@
         <p id="pos-dms" class="utc"></p>
       </fieldset>
 
-      <div class="center-row">
-        <button id="btn-gps" type="button" class="secondary">📍 Cap et vitesse</button>
-      </div>
-
-      <div class="row">
-        <label>Cap (°) <input id="cap" type="number" min="0" max="360"></label>
-        <label>Vitesse (nds) <input id="vitesse" type="number" step="0.1" min="0"></label>
-      </div>
-
-      <div class="row wind-row">
-        <label>Vent (nœuds) <input id="vent-kn" type="number" min="0" step="0.5"><small id="vent-bf" class="utc"></small></label>
-        <label>Direction vent
-          <select id="vent-dir">
-            <option value="">--</option>
-            <option>N</option><option>NE</option><option>E</option><option>SE</option>
-            <option>S</option><option>SO</option><option>O</option><option>NO</option>
-          </select>
-        </label>
-      </div>
+      <fieldset class="traversee">
+        <legend>Navigation</legend>
+        <div class="center-row">
+          <button id="btn-gps" type="button" class="secondary">📍 Cap et vitesse</button>
+        </div>
+        <div class="row">
+          <label>Cap (°) <input id="cap" type="number" min="0" max="360"></label>
+          <label>Vitesse (nds) <input id="vitesse" type="number" step="0.1" min="0"></label>
+        </div>
+        <div class="row wind-row">
+          <label>Vent (nœuds) <input id="vent-kn" type="number" min="0" step="0.5"><small id="vent-bf" class="utc"></small></label>
+          <label>Direction vent
+            <select id="vent-dir">
+              <option value="">--</option>
+              <option>N</option><option>NE</option><option>E</option><option>SE</option>
+              <option>S</option><option>SO</option><option>O</option><option>NO</option>
+            </select>
+          </label>
+        </div>
 
       <div class="row">
         <label>État de la mer
@@ -197,6 +200,7 @@
       <label>Équipage (séparé par des virgules)
         <input id="equipage" type="text">
       </label>
+      </fieldset>
 
       <fieldset class="photos">
         <legend>Photos</legend>
