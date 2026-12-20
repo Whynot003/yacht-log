@@ -226,6 +226,21 @@
         <h2>Historique</h2>
         <button id="btn-clear" type="button" class="danger captain-only">Tout effacer</button>
       </div>
+      <div class="filters">
+        <label>Type
+          <select id="filter-type">
+            <option value="">Tous</option>
+            <option value="depart">Départ</option>
+            <option value="arrivee">Arrivée</option>
+            <option value="evenement">Événement</option>
+            <option value="meteo">Météo</option>
+            <option value="moteur">Moteur / énergie</option>
+          </select>
+        </label>
+        <label>Du (UTC) <input id="filter-from" type="date"></label>
+        <label>Au (UTC) <input id="filter-to" type="date"></label>
+        <button type="button" id="filter-reset" class="secondary">Réinitialiser les filtres</button>
+      </div>
       <p id="count" class="muted"></p>
       <ul id="entries"></ul>
     </section>

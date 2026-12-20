@@ -7,6 +7,8 @@
   const countEl = $('count');
 
   const TYPE_LABELS = {
+    depart: 'Départ',
+    arrivee: 'Arrivée',
     position: 'Position',
     evenement: 'Événement',
     meteo: 'Météo',
@@ -357,8 +359,6 @@
 
   function render(entries) {
     listEl.innerHTML = '';
-    countEl.textContent = `${entries.length} entrée(s)`;
-    $('home-count').textContent = `${entries.length} entrée(s) enregistrée(s)`;
 
     entries.forEach((e) => {
       const li = document.createElement('li');
@@ -421,10 +421,47 @@
     });
   }
 
+  // Toutes les entrées chargées, et les filtres de l'historique
+  let allEntries = [];
+
+  function filteredEntries() {
+    const type = $('filter-type').value;
+    const from = $('filter-from').value;
+    const to = $('filter-to').value;
+    // Les dates des entrées sont en UTC : on compare la partie AAAA-MM-JJ
+    return allEntries.filter((e) => {
+      const day = e.timestamp.slice(0, 10);
+      return (!type || e.type === type) &&
+        (!from || day >= from) &&
+        (!to || day <= to);
+    });
+  }
+
+  function applyFilters() {
+    const list = filteredEntries();
+    const filtered = list.length !== allEntries.length;
+    countEl.textContent = filtered
+      ? `${list.length} sur ${allEntries.length} entrée(s)`
+      : `${allEntries.length} entrée(s)`;
+    render(list);
+  }
+
   async function refresh() {
-    render(await JournalDB.getAll());
+    allEntries = await JournalDB.getAll();
+    $('home-count').textContent = `${allEntries.length} entrée(s) enregistrée(s)`;
+    applyFilters();
     updateBackupBanner();
   }
+
+  ['filter-type', 'filter-from', 'filter-to'].forEach((id) => {
+    $(id).addEventListener('change', applyFilters);
+  });
+  $('filter-reset').addEventListener('click', () => {
+    $('filter-type').value = '';
+    $('filter-from').value = '';
+    $('filter-to').value = '';
+    applyFilters();
+  });
 
   // ----- Détail d'une entrée : toutes les données -----
   function showDetail(e) {
