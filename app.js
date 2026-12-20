@@ -168,12 +168,17 @@
   function positionVisible() {
     return POSITION_TYPES.includes($('type').value);
   }
-  // Le point d'arrivée n'est saisi que hors type Départ
+  // Traversée : départ pour le type Départ, arrivée pour le type Arrivée, rien sinon
+  function departureVisible() {
+    return $('type').value === 'depart';
+  }
   function arrivalVisible() {
-    return $('type').value !== 'depart';
+    return $('type').value === 'arrivee';
   }
   function updateTypeFields() {
     $('position-block').hidden = !positionVisible();
+    $('traversee-block').hidden = !(departureVisible() || arrivalVisible());
+    $('departure-block').hidden = !departureVisible();
     $('arrival-block').hidden = !arrivalVisible();
   }
   $('type').addEventListener('change', updateTypeFields);
@@ -305,15 +310,17 @@
       .map((s) => s.trim())
       .filter(Boolean);
 
-    const depUtc = localToUtc($('dep-heure').value);
+    const depOn = departureVisible();
     const arrOn = arrivalVisible();
+    const depUtc = depOn ? localToUtc($('dep-heure').value) : null;
     const arrUtc = arrOn ? localToUtc($('arr-heure').value) : null;
     if (depUtc && arrUtc && new Date(arrUtc) < new Date(depUtc)) {
       setStatus('L\'heure d\'arrivée est antérieure au départ.', true);
       return;
     }
 
-    const pointsToCheck = [['départ', 'dep']];
+    const pointsToCheck = [];
+    if (depOn) pointsToCheck.push(['départ', 'dep']);
     if (arrOn) pointsToCheck.push(['arrivée', 'arr']);
     if (positionVisible()) pointsToCheck.push(['position', 'pos']);
     for (const [label, p] of pointsToCheck) {
@@ -356,10 +363,10 @@
       carburant_l: numOrNull($('carburant').value),
       traversee: {
         depart: {
-          lieu: strOrNull($('dep-lieu').value),
-          lat: parseCoord($('dep-lat').value, true),
-          lon: parseCoord($('dep-lon').value, false),
-          heure_locale: strOrNull($('dep-heure').value),
+          lieu: depOn ? strOrNull($('dep-lieu').value) : null,
+          lat: depOn ? parseCoord($('dep-lat').value, true) : null,
+          lon: depOn ? parseCoord($('dep-lon').value, false) : null,
+          heure_locale: depOn ? strOrNull($('dep-heure').value) : null,
           heure_utc: depUtc
         },
         arrivee: {
