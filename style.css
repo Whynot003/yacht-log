@@ -9,6 +9,9 @@
   --danger: #b3261e;
   --border: #cfdde7;
   --sand: #d9bf86;
+  --field: #ffffff;
+  --field-text: #0f2a3d;
+  --shadow: 0 0 4px rgba(255, 255, 255, 0.9);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,10 +25,13 @@
     --danger: #ef5b52;
     --border: #1d3a4d;
     --sand: #b8995e;
+    --field: #0a1a26;
+    --field-text: #ffffff;
+    --shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
   }
   body {
     background:
-      linear-gradient(rgba(7, 24, 35, 0.65), rgba(7, 24, 35, 0.65)),
+      linear-gradient(rgba(7, 24, 35, 0.4), rgba(7, 24, 35, 0.4)),
       url('home-bg.jpg') center / cover fixed no-repeat;
   }
 }
@@ -37,7 +43,7 @@ body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Fond d'écran : photo de coucher de soleil, voilée pour garder le texte lisible */
   background:
-    linear-gradient(rgba(238, 244, 247, 0.55), rgba(238, 244, 247, 0.55)),
+    linear-gradient(rgba(238, 244, 247, 0.3), rgba(238, 244, 247, 0.3)),
     url('home-bg.jpg') center / cover fixed no-repeat;
   min-height: 100vh;
   color: var(--text);
@@ -309,3 +315,35 @@ dl.detail dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
 @media (prefers-color-scheme: dark) {
   .banner { background: #3a2f10; color: #f3dfa0; border-color: #6b5520; }
 }
+
+/* Fond de photo : cartes transparentes, encadrés renforcés, textes et champs lisibles sur la photo */
+.card {
+  background: transparent;
+  border: 2px solid var(--sand);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
+  color: var(--text);
+  text-shadow: var(--shadow);
+}
+.card label, .card legend, .card p, .card h2, .card dt, .card dd, .card li, .card small {
+  color: inherit;
+}
+.card input, .card select, .card textarea {
+  background: var(--field);
+  color: var(--field-text);
+  border: 1px solid var(--sand);
+  text-shadow: none;
+}
+.card button.secondary {
+  background: rgba(7, 24, 35, 0.85);
+}
+fieldset.traversee, fieldset.photos {
+  border: 2px dashed var(--sand);
+  background: rgba(7, 24, 35, 0.25);
+}
+dialog {
+  background: #0a2c47;
+  color: #ffffff;
+  border: 2px solid var(--sand);
+  text-shadow: none;
+}
+.home, .home .muted { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
