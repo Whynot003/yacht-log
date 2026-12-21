@@ -99,6 +99,9 @@
         <input id="entry-time" type="datetime-local">
         <small id="entry-utc" class="utc"></small>
       </label>
+      <div class="center-row">
+        <button id="btn-coords" type="button" class="secondary">🧭 Coordonnées</button>
+      </div>
 
       <div class="row">
         <label>Type
@@ -232,6 +235,23 @@
       </div>
       <p id="status" role="status"></p>
     </form>
+
+    <dialog id="coords-dialog">
+      <h2>Coordonnées</h2>
+      <p class="muted">Saisissez en degrés, minutes, secondes.</p>
+      <label>Latitude
+        <input id="cd-lat" type="text" inputmode="decimal">
+      </label>
+      <label>Longitude
+        <input id="cd-lon" type="text" inputmode="decimal">
+      </label>
+      <p id="cd-result" class="utc"></p>
+      <div class="row actions">
+        <button type="button" id="cd-copy">📋 Copier</button>
+        <button type="button" id="cd-close" class="secondary">Fermer</button>
+      </div>
+      <p id="cd-status" role="status"></p>
+    </dialog>
 
     <section id="view-history" class="card" hidden>
       <button type="button" class="secondary back" data-go="home">← Accueil</button>

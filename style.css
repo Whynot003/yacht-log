@@ -206,6 +206,18 @@ body[data-role="lecture"] .captain-only,
 body[data-role="lecture"] .writer-only { display: none !important; }
 
 .status-line { color: var(--danger); min-height: 1.2em; margin: 8px 0 0; }
+dialog {
+  width: min(92vw, 420px);
+  border: none;
+  border-radius: 14px;
+  padding: 18px;
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+dialog h2 { margin: 0 0 6px; font-size: 1.1rem; }
+dialog button:disabled { opacity: 0.5; }
 .center-row { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
 
 /* Vent et direction alignés sur la même ligne (l'aperçu Beaufort ne décale pas la direction) */

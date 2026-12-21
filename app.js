@@ -149,6 +149,53 @@
   bindCopyCoords('arr');
   bindCopyCoords('pos');
 
+  // Fenêtre de conversion : saisie en degrés/minutes/secondes, résultat en décimal, copie
+  const coordsDialog = $('coords-dialog');
+  let coordsText = '';
+
+  function updateCoordsResult() {
+    const latRaw = $('cd-lat').value;
+    const lonRaw = $('cd-lon').value;
+    const lat = parseCoord(latRaw, true);
+    const lon = parseCoord(lonRaw, false);
+    const result = $('cd-result');
+    const copyBtn = $('cd-copy');
+    coordsText = '';
+    if (!latRaw.trim() && !lonRaw.trim()) {
+      result.textContent = 'Saisissez latitude et longitude.';
+    } else if ((latRaw.trim() && lat === null) || (lonRaw.trim() && lon === null)) {
+      result.textContent = 'Format illisible.';
+    } else if (lat === null || lon === null) {
+      result.textContent = 'Il manque la latitude ou la longitude.';
+    } else if (lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+      result.textContent = 'Coordonnées hors limites.';
+    } else {
+      coordsText = `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+      result.textContent = `Décimal : ${coordsText}`;
+    }
+    copyBtn.disabled = !coordsText;
+  }
+
+  ['cd-lat', 'cd-lon'].forEach((id) => $(id).addEventListener('input', updateCoordsResult));
+
+  $('btn-coords').addEventListener('click', () => {
+    $('cd-status').textContent = '';
+    updateCoordsResult();
+    coordsDialog.showModal();
+  });
+
+  $('cd-copy').addEventListener('click', async () => {
+    if (!coordsText) return;
+    try {
+      await navigator.clipboard.writeText(coordsText);
+      $('cd-status').textContent = 'Copié. Collez-le dans latitude et longitude.';
+    } catch (err) {
+      $('cd-status').textContent = 'Copie impossible sur cet appareil.';
+    }
+  });
+
+  $('cd-close').addEventListener('click', () => coordsDialog.close());
+
   // Affiche sous les champs latitude/longitude les coordonnées au format DMS
   function updateDms(prefix) {
     const lat = parseCoord($(`${prefix}-lat`).value, true);
