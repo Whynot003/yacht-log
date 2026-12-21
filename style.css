@@ -1,38 +1,24 @@
 :root {
-  /* Thème mer et sable : bleu marine, écume, sable */
-  --bg: #eef4f7;
-  --card: rgba(255, 255, 255, 0.94);
-  --text: #0f2a3d;
-  --muted: #5b7083;
-  --primary: #0a2c47;
-  --accent: #1d5f8a;
+  --bg: #f4f7fa;
+  --card: #ffffff;
+  --text: #13222e;
+  --muted: #6a7b88;
+  --primary: #0b3d5c;
+  --accent: #1f7aa8;
   --danger: #b3261e;
-  --border: #cfdde7;
-  --sand: #d9bf86;
-  --field: #ffffff;
-  --field-text: #0f2a3d;
-  --shadow: 0 0 4px rgba(255, 255, 255, 0.9);
+  --border: #d5dee6;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #071823;
-    --card: rgba(14, 37, 53, 0.94);
-    --text: #e4eef4;
-    --muted: #8aa3b5;
-    --primary: #0a2c47;
-    --accent: #5fa8d3;
+    --bg: #0d1419;
+    --card: #17232c;
+    --text: #e6eef4;
+    --muted: #8ea0ad;
+    --primary: #2b7fb0;
+    --accent: #4aa3d6;
     --danger: #ef5b52;
-    --border: #1d3a4d;
-    --sand: #b8995e;
-    --field: #0a1a26;
-    --field-text: #ffffff;
-    --shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
-  }
-  body {
-    background:
-      linear-gradient(rgba(7, 24, 35, 0.4), rgba(7, 24, 35, 0.4)),
-      url('home-bg.jpg') center / cover fixed no-repeat;
+    --border: #2a3a45;
   }
 }
 
@@ -41,11 +27,7 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  /* Fond d'écran : photo de coucher de soleil, voilée pour garder le texte lisible */
-  background:
-    linear-gradient(rgba(238, 244, 247, 0.3), rgba(238, 244, 247, 0.3)),
-    url('home-bg.jpg') center / cover fixed no-repeat;
-  min-height: 100vh;
+  background: var(--bg);
   color: var(--text);
   font-size: 16px;
 }
@@ -55,7 +37,6 @@ header {
   top: 0;
   z-index: 10;
   background: var(--primary);
-  border-bottom: 4px solid var(--sand);
   color: #fff;
   padding: 12px 16px;
   display: flex;
@@ -88,7 +69,7 @@ main {
 .card {
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: 12px;
   padding: 16px;
 }
 
@@ -143,8 +124,6 @@ header button, header .btn-like { background: rgba(255,255,255,0.15); }
 .filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 10px 0 4px; }
 .filters label { flex: 1 1 140px; }
 .filters label.search { flex: 1 1 100%; }
-/* Heure de l'entrée et Type : même longueur, sans débordement */
-#entry-time, #type { display: block; width: 100%; min-width: 0; max-width: 260px; margin: 0 auto; }
 .filters button { flex: 1 1 100%; }
 
 .list-header { display: flex; justify-content: space-between; align-items: center; }
@@ -175,9 +154,9 @@ header button, header .btn-like { background: rgba(255,255,255,0.15); }
 .banner {
   border-radius: 12px;
   padding: 12px 16px;
-  background: #f5ead2;
-  color: #5c4a1f;
-  border: 1px solid var(--sand);
+  background: #fff4d6;
+  color: #5c4500;
+  border: 1px solid #e8c766;
   font-size: 0.92rem;
 }
 .banner[hidden] { display: none; }
@@ -317,43 +296,3 @@ dl.detail dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
 @media (prefers-color-scheme: dark) {
   .banner { background: #3a2f10; color: #f3dfa0; border-color: #6b5520; }
 }
-
-/* Fond de photo : cartes transparentes, encadrés renforcés, textes et champs lisibles sur la photo */
-.card {
-  background: transparent;
-  border: 2px solid var(--sand);
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3);
-  color: var(--text);
-  text-shadow: var(--shadow);
-}
-.card label, .card legend, .card p, .card h2, .card dt, .card dd, .card li, .card small {
-  color: inherit;
-}
-.card input, .card select, .card textarea {
-  background: var(--field);
-  color: var(--field-text);
-  border: 1px solid var(--sand);
-  text-shadow: none;
-}
-.card button.secondary {
-  background: rgba(7, 24, 35, 0.85);
-}
-fieldset.traversee, fieldset.photos {
-  border: 2px dashed var(--sand);
-  background: rgba(7, 24, 35, 0.25);
-}
-dialog {
-  background: #0a2c47;
-  color: #ffffff;
-  border: 2px solid var(--sand);
-  text-shadow: none;
-}
-.home, .home .muted { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
-
-/* Champ Type centré, même largeur que Heure de l'entrée */
-.type-row { justify-content: center; }
-.type-row > label { width: 260px; max-width: 100%; }
-
-/* Dans la traversée, chaque colonne a la même largeur : Heure et Longitude ont la même longueur */
-fieldset.traversee .row > label { flex: 1 1 0; min-width: 0; }
-fieldset.traversee input[type="datetime-local"] { width: 100%; min-width: 0; max-width: 100%; }

@@ -12,8 +12,7 @@
     position: 'Position',
     evenement: 'Événement',
     meteo: 'Météo',
-    moteur: 'Moteur / énergie',
-    mouillage: 'Mouillage'
+    moteur: 'Moteur / énergie'
   };
 
   const MS_TO_KNOTS = 1.94384;
