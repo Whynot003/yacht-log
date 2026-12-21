@@ -353,3 +353,7 @@ dialog {
 /* Champ Type centré, même largeur que Heure de l'entrée */
 .type-row { justify-content: center; }
 .type-row > label { width: 260px; max-width: 100%; }
+
+/* Dans la traversée, chaque colonne a la même largeur : Heure et Longitude ont la même longueur */
+fieldset.traversee .row > label { flex: 1 1 0; min-width: 0; }
+fieldset.traversee input[type="datetime-local"] { width: 100%; min-width: 0; max-width: 100%; }
