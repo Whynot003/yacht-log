@@ -296,3 +296,7 @@ dl.detail dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
 @media (prefers-color-scheme: dark) {
   .banner { background: #3a2f10; color: #f3dfa0; border-color: #6b5520; }
 }
+
+/* Filtre Type centré au-dessus des dates Du et Au */
+.filters label.filter-type-label { flex: 1 1 100%; text-align: center; align-items: center; }
+#filter-type { width: 260px; max-width: 100%; margin: 0 auto; }
