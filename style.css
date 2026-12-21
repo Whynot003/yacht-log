@@ -1,7 +1,7 @@
 :root {
   /* Thème mer et sable : bleu marine, écume, sable */
   --bg: #eef4f7;
-  --card: #ffffff;
+  --card: rgba(255, 255, 255, 0.94);
   --text: #0f2a3d;
   --muted: #5b7083;
   --primary: #0a2c47;
@@ -14,7 +14,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #071823;
-    --card: #0e2535;
+    --card: rgba(14, 37, 53, 0.94);
     --text: #e4eef4;
     --muted: #8aa3b5;
     --primary: #0a2c47;
@@ -23,6 +23,11 @@
     --border: #1d3a4d;
     --sand: #b8995e;
   }
+  body {
+    background:
+      linear-gradient(rgba(7, 24, 35, 0.65), rgba(7, 24, 35, 0.65)),
+      url('home-bg.jpg') center / cover fixed no-repeat;
+  }
 }
 
 * { box-sizing: border-box; }
@@ -30,7 +35,11 @@
 body {
   margin: 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
+  /* Fond d'écran : photo de coucher de soleil, voilée pour garder le texte lisible */
+  background:
+    linear-gradient(rgba(238, 244, 247, 0.55), rgba(238, 244, 247, 0.55)),
+    url('home-bg.jpg') center / cover fixed no-repeat;
+  min-height: 100vh;
   color: var(--text);
   font-size: 16px;
 }
