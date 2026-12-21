@@ -48,7 +48,7 @@
       <h2>Votre bateau</h2>
       <p class="muted">Créez un bateau (vous en serez le capitaine) ou rejoignez-en un avec un code d'invitation.</p>
       <form id="create-boat-form" class="row">
-        <label>Nom du bateau <input id="boat-name" type="text" placeholder="Absolute 64" required></label>
+        <label>Nom du bateau <input id="boat-name" type="text" required></label>
         <button type="submit">Créer</button>
       </form>
       <form id="join-form" class="row">
@@ -103,7 +103,7 @@
         <button id="btn-coords" type="button" class="secondary">🧭 Coordonnées</button>
       </div>
 
-      <div class="row">
+      <div class="row type-row">
         <label>Type
           <select id="type">
             <option value="depart">Départ</option>
@@ -111,6 +111,7 @@
             <option value="evenement">Événement</option>
             <option value="meteo">Météo</option>
             <option value="moteur">Moteur / énergie</option>
+            <option value="mouillage">Mouillage</option>
           </select>
         </label>
       </div>
@@ -261,7 +262,7 @@
       </div>
       <div class="filters">
         <label class="search">Recherche
-          <input id="filter-search" type="search" placeholder="Lieu, note, équipage…">
+          <input id="filter-search" type="search">
         </label>
         <label>Type
           <select id="filter-type">
@@ -271,6 +272,7 @@
             <option value="evenement">Événement</option>
             <option value="meteo">Météo</option>
             <option value="moteur">Moteur / énergie</option>
+            <option value="mouillage">Mouillage</option>
           </select>
         </label>
         <label>Du (UTC) <input id="filter-from" type="date"></label>
