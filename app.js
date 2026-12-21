@@ -91,6 +91,39 @@
   bindUtcPreview('arr-heure', 'arr-utc');
 
   // Remplit latitude/longitude d'un point (départ ou arrivée) avec le GPS
+  // Masque de saisie DMS : insère ° ′ ″ pendant la frappe. Un nombre décimal collé est laissé tel quel.
+  function maskDms(raw, isLat) {
+    const hemi = (raw.match(/[NSEOW]/i) || [])[0];
+    const clean = (s) => s.replace(/[^0-9.]/g, '');
+    const degLen = isLat ? 2 : 3;
+    // Degrés fermés par ° ou espace (utile pour une longitude de moins de 100°)
+    const sep = raw.match(/^\s*(\d{1,3})\s*[°\s]/);
+    let degStr;
+    let tail;
+    if (sep) {
+      degStr = sep[1];
+      tail = clean(raw.slice(sep[0].length));
+    } else {
+      const c = clean(raw);
+      degStr = c.slice(0, degLen);
+      tail = c.slice(degStr.length);
+    }
+    const degComplete = Boolean(sep) || degStr.length === degLen;
+    const [a, b] = tail.split('.');
+    const min = a.slice(0, 2);
+    const secDigits = a.slice(2, 4);
+    const complete = a.length >= 4;
+    const extra = a.slice(4);
+    const dec = extra + (b || '');
+    const hasDec = tail.includes('.') || extra.length > 0;
+    let out = degComplete ? `${degStr}°` : degStr;
+    if (a.length > 0) out += ` ${min}`;
+    if (a.length > 2) out += `′ ${secDigits}`;
+    if (complete) out += (hasDec ? '.' + dec.slice(0, 2) : '') + '″';
+    if (hemi) out += ` ${hemi.toUpperCase()}`;
+    return out;
+  }
+
   // Convertit une coordonnée décimale en degrés, minutes, secondes (ex. 43° 17′ 47.4″ N)
   function formatDMS(value, isLat) {
     const hemi = isLat ? (value >= 0 ? 'N' : 'S') : (value >= 0 ? 'E' : 'O');
@@ -176,7 +209,15 @@
     copyBtn.disabled = !coordsText;
   }
 
-  ['cd-lat', 'cd-lon'].forEach((id) => $(id).addEventListener('input', updateCoordsResult));
+  ['cd-lat', 'cd-lon'].forEach((id) => {
+    const isLat = id === 'cd-lat';
+    $(id).addEventListener('input', (ev) => {
+      const raw = ev.target.value;
+      // Nombre décimal (ex. 43.2965) : pas de masque, pour ne pas le déformer
+      if (!/^\s*-?\d{1,3}\.\d+\s*$/.test(raw)) ev.target.value = maskDms(raw, isLat);
+      updateCoordsResult();
+    });
+  });
 
   $('btn-coords').addEventListener('click', () => {
     $('cd-status').textContent = '';
