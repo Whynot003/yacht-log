@@ -237,6 +237,14 @@
 
   $('cd-close').addEventListener('click', () => coordsDialog.close());
 
+  // À la fermeture (bouton, touche Échap ou clic hors fenêtre), on vide la saisie
+  coordsDialog.addEventListener('close', () => {
+    $('cd-lat').value = '';
+    $('cd-lon').value = '';
+    $('cd-status').textContent = '';
+    updateCoordsResult();
+  });
+
   // Affiche sous les champs latitude/longitude les coordonnées au format DMS
   function updateDms(prefix) {
     const lat = parseCoord($(`${prefix}-lat`).value, true);
