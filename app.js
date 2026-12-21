@@ -160,9 +160,45 @@
   bindPointGps('arr');
   bindPointGps('pos');
 
+  // Après une copie depuis la fenêtre Coordonnées, les boutons Copier de la traversée deviennent Coller
+  let clipboardReady = false;
+  function setPasteMode(on) {
+    clipboardReady = on;
+    ['dep', 'arr'].forEach((prefix) => {
+      $(`${prefix}-copy`).textContent = on ? '📥 Coller' : '📋 Copier';
+    });
+  }
+
+  // Colle "latitude, longitude" du presse-papiers dans les champs du point, puis remet Copier
+  async function pasteCoords(prefix) {
+    let text;
+    try {
+      text = await navigator.clipboard.readText();
+    } catch (err) {
+      setStatus('Collage impossible sur cet appareil.', true);
+      return;
+    }
+    const parts = text.split(/[,;]/).map((s) => s.trim()).filter(Boolean);
+    const lat = parts.length === 2 ? parseCoord(parts[0], true) : null;
+    const lon = parts.length === 2 ? parseCoord(parts[1], false) : null;
+    if (lat === null || lon === null) {
+      setStatus('Coordonnées non reconnues dans le presse-papiers.', true);
+      return;
+    }
+    $(`${prefix}-lat`).value = String(lat);
+    $(`${prefix}-lon`).value = String(lon);
+    $(`${prefix}-lat`).dispatchEvent(new Event('input'));
+    setPasteMode(false);
+    setStatus('Coordonnées collées.');
+  }
+
   // Copie "latitude, longitude" dans le presse-papiers, pour le coller dans Navily
   function bindCopyCoords(prefix) {
     $(`${prefix}-copy`).addEventListener('click', async () => {
+      if (clipboardReady && prefix !== 'pos') {
+        await pasteCoords(prefix);
+        return;
+      }
       const lat = parseCoord($(`${prefix}-lat`).value, true);
       const lon = parseCoord($(`${prefix}-lon`).value, false);
       if (lat === null || lon === null) {
@@ -230,6 +266,7 @@
     try {
       await navigator.clipboard.writeText(coordsText);
       $('cd-status').textContent = 'Copié. Collez-le dans latitude et longitude.';
+      setPasteMode(true);
     } catch (err) {
       $('cd-status').textContent = 'Copie impossible sur cet appareil.';
     }
