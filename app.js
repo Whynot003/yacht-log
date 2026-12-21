@@ -518,16 +518,36 @@
   // Toutes les entrées chargées, et les filtres de l'historique
   let allEntries = [];
 
+  // Texte dans lequel la recherche est faite : lieux, note, équipage, vent, date, photos…
+  function searchableText(e) {
+    const tr = e.traversee || {};
+    const parts = [
+      TYPE_LABELS[e.type] || e.type,
+      summarize(e),
+      e.note,
+      (e.equipage || []).join(' '),
+      e.mer,
+      (e.vent || {}).direction,
+      (tr.depart || {}).lieu,
+      (tr.arrivee || {}).lieu,
+      formatDate(e.timestamp),
+      ...(e.photos || []).map((p) => PHOTO_LABELS[p.categorie] || p.categorie)
+    ];
+    return parts.filter(Boolean).join(' ').toLowerCase();
+  }
+
   function filteredEntries() {
     const type = $('filter-type').value;
     const from = $('filter-from').value;
     const to = $('filter-to').value;
+    const query = $('filter-search').value.trim().toLowerCase();
     // Les dates des entrées sont en UTC : on compare la partie AAAA-MM-JJ
     return allEntries.filter((e) => {
       const day = e.timestamp.slice(0, 10);
       return (!type || e.type === type) &&
         (!from || day >= from) &&
-        (!to || day <= to);
+        (!to || day <= to) &&
+        (!query || searchableText(e).includes(query));
     });
   }
 
@@ -548,11 +568,12 @@
   }
 
   // Filtrage immédiat : à chaque saisie ou changement de critère
-  ['filter-type', 'filter-from', 'filter-to'].forEach((id) => {
+  ['filter-search', 'filter-type', 'filter-from', 'filter-to'].forEach((id) => {
     $(id).addEventListener('input', applyFilters);
     $(id).addEventListener('change', applyFilters);
   });
   $('filter-reset').addEventListener('click', () => {
+    $('filter-search').value = '';
     $('filter-type').value = '';
     $('filter-from').value = '';
     $('filter-to').value = '';
