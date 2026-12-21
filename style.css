@@ -349,3 +349,7 @@ dialog {
   text-shadow: none;
 }
 .home, .home .muted { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
+
+/* Champ Type centré, même largeur que Heure de l'entrée */
+.type-row { justify-content: center; }
+.type-row > label { width: 260px; max-width: 100%; }
