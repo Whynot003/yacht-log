@@ -912,7 +912,16 @@
   };
   let currentView = null;
 
+  // Hauteur du bandeau, pour que la page d'accueil remplisse l'écran sous lui
+  function setHeaderHeight() {
+    const h = document.querySelector('header');
+    if (h) document.documentElement.style.setProperty('--header-h', `${h.offsetHeight}px`);
+  }
+  window.addEventListener('resize', setHeaderHeight);
+  setHeaderHeight();
+
   function showView(name) {
+    setHeaderHeight();
     Object.entries(VIEWS).forEach(([key, id]) => {
       $(id).hidden = key !== name;
     });

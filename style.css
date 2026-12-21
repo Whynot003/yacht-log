@@ -245,14 +245,15 @@ dl.detail dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
   display: grid;
   gap: 14px;
   align-content: center;
-  min-height: 62vh;
+  /* Remplit l'écran sous le bandeau (main a 16 px de marge) */
+  margin: 0 -16px -16px;
+  min-height: calc(100vh - var(--header-h, 70px) - 16px);
+  min-height: calc(100dvh - var(--header-h, 70px) - 16px);
   padding: 28px 18px;
-  border-radius: 16px;
   color: #fff;
   background:
     linear-gradient(rgba(8, 24, 36, 0.35), rgba(8, 24, 36, 0.6)),
     url('home-bg.jpg') center / cover no-repeat;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
 }
 .home .muted { color: rgba(255, 255, 255, 0.9); text-align: center; margin: 0; }
 .home .big-btn {
