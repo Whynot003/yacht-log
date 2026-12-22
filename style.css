@@ -300,3 +300,15 @@ dl.detail dd { margin: 0; white-space: pre-wrap; word-break: break-word; }
 /* Filtre Type centré au-dessus des dates Du et Au */
 .filters label.filter-type-label { flex: 1 1 100%; text-align: center; align-items: center; }
 #filter-type { width: 260px; max-width: 100%; margin: 0 auto; }
+
+/* Heure de départ et Longitude départ : même largeur, date contenue dans sa colonne */
+fieldset.traversee .row > label { flex: 1 1 0; min-width: 0; }
+fieldset.traversee input[type="datetime-local"] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
