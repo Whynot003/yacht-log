@@ -316,3 +316,24 @@ fieldset.traversee input[type="datetime-local"] {
 /* État de la mer et Pression : même hauteur et alignées en haut */
 .mer-row { align-items: flex-start; }
 .mer-row #mer, .mer-row #pression { min-height: 44px; box-sizing: border-box; }
+
+/* Ajustements iPhone : champs date/heure contenus dans la carte, colonnes égales */
+input[type="datetime-local"] {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  margin: 0;
+}
+.card label { min-width: 0; max-width: 100%; }
+.row > label { min-width: 0; flex: 1 1 0; }
+.card input, .card select { box-sizing: border-box; min-height: 44px; }
+@media (max-width: 600px) {
+  .row { gap: 8px; }
+  .card { padding-left: 14px; padding-right: 14px; }
+}
