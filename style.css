@@ -312,3 +312,7 @@ fieldset.traversee input[type="datetime-local"] {
   max-width: 100%;
   margin: 0;
 }
+
+/* État de la mer et Pression : même hauteur et alignées en haut */
+.mer-row { align-items: flex-start; }
+.mer-row #mer, .mer-row #pression { min-height: 44px; box-sizing: border-box; }
